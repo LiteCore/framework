@@ -121,7 +121,7 @@
 				$visitor = database::query(
 					"select id from ". DB_PREFIX ."visitors
 					where session_id = '". database::input(self::$data['id']) ."'
-					and updated_at > '". date('Y-m-d 00:00:00') ."'
+					and updated_at > '". date('Y-m-d H:i:s') ."'
 					order by updated_at desc
 					limit 1;"
 				)->fetch();
@@ -132,7 +132,7 @@
 						"select id from ". DB_PREFIX ."visitors
 						where ip_address = '". database::input($_SERVER['REMOTE_ADDR']) ."'
 						and user_agent = '". database::input($_SERVER['HTTP_USER_AGENT'])."'
-						and updated_at > '". date('Y-m-d 00:00:00') ."'
+						and updated_at > '". date('Y-m-d H:i:s') ."'
 						order by updated_at desc
 						limit 1;"
 					)->fetch();

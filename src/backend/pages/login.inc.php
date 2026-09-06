@@ -81,8 +81,8 @@
 					if (!empty($administrator['email'])) {
 
 						$aliases = [
-							'{store_name}' => settings::get('store_name'),
-							'{store_link}' => document::ilink(''),
+							'{site_name}' => settings::get('site_name'),
+							'{site_link}' => document::ilink(''),
 							'{username}' => $administrator['username'],
 							'{expires}' => date('Y-m-d H:i:00', strtotime('+15 minutes')),
 							'{ip_address}' => $_SERVER['REMOTE_ADDR'],
@@ -212,36 +212,36 @@
 					if (!empty($administrator['two_factor_auth']) && !empty($administrator['email'])) {
 
 						session::$data['security.administrator']['verification'] = [
-					'type' => 'eotp',
-					'code' => random_int(100000, 999999),
-					'expires' => strtotime('+15 minutes'),
-					'attempts' => 0,
-				];
+							'type' => 'eotp',
+							'code' => random_int(100000, 999999),
+							'expires' => strtotime('+15 minutes'),
+							'attempts' => 0,
+						];
 
-				(new ent_email())
-					->add_recipient($administrator['email'])
-					->set_subject(t('title_verification_code', 'Verification Code'))
-					->add_body(strtr(t('email_verification_code', 'Verification code: {code}'), [
+						(new ent_email())
+							->add_recipient($administrator['email'])
+							->set_subject(t('title_verification_code', 'Verification Code'))
+							->add_body(strtr(t('email_verification_code', 'Verification code: {code}'), [
 								'{code}' => session::$data['security.administrator']['verification']['code']
-					]))
-					->send();
+							]))
+							->send();
 
-				notices::add('notices', t('notice_verification_code_sent_via_email', 'A verification code was sent via email'));
+						notices::add('notices', t('notice_verification_code_sent_via_email', 'A verification code was sent via email'));
 
-				if (!empty($_POST['redirect_url'])) {
-					redirect(document::ilink('verify', ['redirect_url' => $_POST['redirect_url']]));
-				} else {
-					redirect(document::ilink('verify'));
-				}
+						if (!empty($_POST['redirect_url'])) {
+							redirect(document::ilink('verify', ['redirect_url' => $_POST['redirect_url']]));
+						} else {
+							redirect(document::ilink('verify'));
+						}
 
-				exit;
-				}
+						exit;
+					}
 				}
 			}
 
 			if (!empty($_POST['remember_me']) && defined('HMAC_KEY_REMEMBER_ME')) {
-				$token = f::token_create_remember($administrator['id'], $administrator['password_hash']);
-				header('Set-Cookie: remember_me='. $token .'; Path='. WS_DIR_APP .'; Expires='. gmdate('r', strtotime('+30 days')) .'; HttpOnly; SameSite=Lax' . (!empty($_SERVER['HTTPS']) ? '; Secure' : ''),[...]
+				$token = f::token_create_remember($administrator['username'], $administrator['password_hash']);
+				header('Set-Cookie: remember_me='. $token .'; Path='. WS_DIR_APP .'; Expires='. gmdate('r', strtotime('+30 days')) .'; HttpOnly; SameSite=Lax' . (!empty($_SERVER['HTTPS']) ? '; Secure' : ''), false);
 			} else if (!empty($_COOKIE['remember_me'])) {
 				header('Set-Cookie: remember_me=; Path='. WS_DIR_APP .'; Max-Age=-1; HttpOnly; SameSite=Lax', false);
 			}
@@ -322,7 +322,7 @@ body {
 		<div class="card" style="margin: 0;">
 			<div class="card-header text-center">
 				<a href="<?php echo document::href_ilink(''); ?>">
-					<img src="<?php echo document::href_rlink('storage://images/logotype.png'); ?>" alt="<?php echo settings::get('store_name'); ?>">
+					<img src="<?php echo document::href_rlink('storage://images/logotype.png'); ?>" alt="<?php echo settings::get('site_name'); ?>">
 				</a>
 			</div>
 

@@ -19,7 +19,18 @@
 			// Entities
 			case (preg_match('#^ent_#', $class)):
 
-				require 'app://shared/entities/' . $class . '.inc.php';
+				$file = 'app://shared/entities/' . $class . '.inc.php';
+				if (!is_file($file) && is_dir(FS_DIR_STORAGE . 'addons')) {
+					foreach (scandir(FS_DIR_STORAGE . 'addons') as $addon) {
+						if (in_array($addon, ['.', '..', '.cache'])) continue;
+						$candidate = FS_DIR_STORAGE . 'addons/' . $addon . '/includes/entities/' . $class . '.inc.php';
+						if (is_file($candidate)) {
+							require $candidate;
+							return;
+						}
+					}
+				}
+				require $file;
 				break;
 
 			// Modules
@@ -50,7 +61,18 @@
 			// References
 			case (preg_match('#^ref_#', $class)):
 
-				require 'app://shared/references/' . $class . '.inc.php';
+				$file = 'app://shared/references/' . $class . '.inc.php';
+				if (!is_file($file) && is_dir(FS_DIR_STORAGE . 'addons')) {
+					foreach (scandir(FS_DIR_STORAGE . 'addons') as $addon) {
+						if (in_array($addon, ['.', '..', '.cache'])) continue;
+						$candidate = FS_DIR_STORAGE . 'addons/' . $addon . '/includes/references/' . $class . '.inc.php';
+						if (is_file($candidate)) {
+							require $candidate;
+							return;
+						}
+					}
+				}
+				require $file;
 				break;
 
 			// Routing modules

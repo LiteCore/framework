@@ -529,7 +529,7 @@
 		}
 
 		if (!$currency_code) {
-			$currency_code = settings::get('store_currency_code');
+			$currency_code = settings::get('site_currency_code');
 		}
 
 		if (!empty(currency::$currencies[$currency_code])) {
@@ -823,7 +823,7 @@
 	function form_regional(string $name, string $language_code='', bool|array|string $input=true, string $type='text', array|string $attributes=[]): string {
 
 		if (!$language_code) {
-			$language_code = settings::get('store_language_code');
+			$language_code = settings::get('site_language_code');
 		}
 
 		if ($input instanceof type_translation) {
@@ -847,7 +847,7 @@
 	function form_regional_text(string $name, string $language_code='', bool|array|string $input=true, array|string $attributes=[]): string {
 
 		if (!$language_code) {
-			$language_code = settings::get('store_language_code');
+			$language_code = settings::get('site_language_code');
 		}
 
 		if ($input instanceof type_translation) {
@@ -865,7 +865,7 @@
 	function form_regional_textarea(string $name, string $language_code='', bool|array|string $input=true, array|string $attributes=[]): string {
 
 		if (!$language_code) {
-			$language_code = settings::get('store_language_code');
+			$language_code = settings::get('site_language_code');
 		}
 
 		if ($input instanceof type_translation) {
@@ -883,7 +883,7 @@
 	function form_regional_wysiwyg(string $name, string $language_code='', bool|array|string $input=true, array|string $attributes=[]): string {
 
 		if (!$language_code) {
-			$language_code = settings::get('store_language_code');
+			$language_code = settings::get('site_language_code');
 		}
 
 		if ($input instanceof type_translation) {

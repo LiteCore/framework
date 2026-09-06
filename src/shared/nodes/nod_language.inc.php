@@ -1,13 +1,14 @@
 <?php
 
 	class language {
+
 		public static $selected = [];
 		public static $languages = [];
 		private static $_cache = [];
 		private static $_cache_token;
 		private static $_accessed_translations = [];
 
-		public static function init() {
+		public static function init(): void {
 
 			// Bind selected language to session
 			if (preg_match('#^'. preg_quote(WS_DIR_APP . BACKEND_ALIAS, '#') .'/#', $_SERVER['REQUEST_URI'])) {
@@ -42,20 +43,19 @@
 			if (!self::$_cache['translations'] = cache::get(self::$_cache_token)) {
 				self::$_cache['translations'] = [];
 
-				// Guard: the selected code is embedded as a backtick-less
-				// column reference below. If it isn't a safe identifier
-				// (legacy data from before PROJ-22 hardening), fall back
-				// to text_en so the storefront still renders instead of
-				// crashing � and leave a trace in errors.log.
+				// Guard: the selected code is embedded in the JSON path
+				// expression below. If it isn't a safe identifier (legacy
+				// data from before identifier hardening), fall back to
+				// "en" so the storefront still renders instead of crashing.
 				try {
-					$selected_column = 'text_' . database::identifier(self::$selected['code']);
+					$selected_path = '$.' . database::identifier(self::$selected['code']);
 				} catch (InvalidArgumentException $e) {
-					error_log('nod_language: skipping invalid language code ' . var_export(self::$selected['code'], true) . ', falling back to text_en');
-					$selected_column = 'text_en';
+					error_log('nod_language: skipping invalid language code ' . var_export(self::$selected['code'], true) . ', falling back to en');
+					$selected_path = '$.en';
 				}
 
 				database::query(
-					"select id, code, if($selected_column != '', $selected_column, text_en) as text
+					"select id, code, json_unquote(coalesce(nullif(json_value(`text`, '$selected_path'), ''), json_value(`text`, '$.en'))) as text
 					from ". DB_PREFIX ."translations
 					where ". ((isset(route::$request['endpoint']) && route::$request['endpoint'] == 'backend') ? "backend = 1" : "frontend = 1") ."
 					having text != '';"
@@ -68,11 +68,11 @@
 			event::register('shutdown', [__CLASS__, 'shutdown']);
 		}
 
-		public static function before_output() {
+		public static function before_output(): void {
 			header('Content-Language: '. self::$selected['code']);
 		}
 
-		public static function shutdown() {
+		public static function shutdown(): void {
 
 			database::query(
 				"update ". DB_PREFIX ."translations
@@ -86,7 +86,7 @@
 
 		## Node specific methods
 
-		public static function load() {
+		public static function load(): void {
 			self::$languages = database::query(
 				"select * from ". DB_PREFIX ."languages
 				where status
@@ -94,7 +94,7 @@
 			)->fetch_all(null, 'code');
 		}
 
-		public static function set($code='') {
+		public static function set(string $code=''): void {
 
 			if (!$code) {
 				$code = self::identify();
@@ -109,6 +109,16 @@
 				session::$data['backend']['language'] = self::$languages[$code];
 			} else {
 				session::$data['language'] = self::$languages[$code];
+
+				// Update customer language
+				if (class_exists('customer', false) && customer::check_login()) {
+					database::query(
+						"update ". DB_PREFIX ."customers
+						set language_code = '". database::input(self::$selected['code']) ."'
+						where id = ". (int)session::$data['customer']['id'] ."
+						limit 1;"
+					);
+				}
 			}
 
 			// Sort by relevance / fallback order
@@ -131,12 +141,12 @@
 				trigger_error('Warning: Failed setting locale '. self::$selected['locale'] .' for '. self::$selected['name'], E_USER_WARNING);
 			}
 
-			if (self::$selected['locale_intl'] && !locale_set_default(self::$selected['locale_intl'])) {
-				trigger_error('Warning: Failed setting intl locale '. self::$selected['locale_intl'] .' for '. self::$selected['name'], E_USER_WARNING);
+			if (self::$selected['intl_locale'] && !locale_set_default(self::$selected['intl_locale'])) {
+				trigger_error('Warning: Failed setting intl locale '. self::$selected['intl_locale'] .' for '. self::$selected['name'], E_USER_WARNING);
 			}
 		}
 
-		public static function identify() {
+		public static function identify(): ?string {
 
 			$all_languages = array_keys(self::$languages);
 			$enabled_languages = [];
@@ -231,7 +241,7 @@
 			return (!empty($enabled_languages)) ? $enabled_languages[0] : $all_languages[0];
 		}
 
-		public static function translate($code, $default='', $language_code='') {
+		public static function translate(string $code, string $default='', string $language_code=''): string {
 
 			$code = strtolower($code);
 
@@ -243,7 +253,7 @@
 
 			if (!$language_code || empty(self::$languages[$language_code])) {
 				trigger_error('Unknown language code for translation ('. $language_code .')', E_USER_WARNING);
-				return;
+				return $default;
 			}
 
 			// Return from cache
@@ -253,7 +263,8 @@
 
 			// Get translation from database
 			$translation = database::query(
-				"select id, text_en, `text_". $language_code ."` from ". DB_PREFIX ."translations
+				"select id, json_value(`text`, '$.en') as text_en, json_value(`text`, '$.". database::input($language_code) ."') as text_". $language_code ."
+				from ". DB_PREFIX ."translations
 				where code = '". database::input($code) ."'
 				limit 1;"
 			)->fetch();
@@ -262,9 +273,13 @@
 			if (!$translation) {
 				database::query(
 					"insert into ". DB_PREFIX ."translations
-					(code, text_en, html, updated_at, created_at)
-					values ('". database::input($code) ."', '". database::input($default, true) ."', '". (($default != strip_tags($default)) ? 1 : 0) ."', '". date('Y-m-d H:i:s') ."', '". date('Y-m-d H:i:s') ."');"
+					(code, `text`, html, updated_at, created_at)
+					values ('". database::input($code) ."', '{\"en\":\"". database::input($default, true) ."\"}', '". (($default != strip_tags($default)) ? 1 : 0) ."', '". date('Y-m-d H:i:s') ."', '". date('Y-m-d H:i:s') ."');"
 				);
+				$translation = [
+					'text_en' => $default,
+					'text_'.$language_code => '',
+				];
 			}
 
 			// Return translation
@@ -272,66 +287,21 @@
 				return self::$_cache['translations'][$language_code][$code] = $translation['text_'.$language_code];
 			}
 
-			// If we have an english translation
+			// Fall back to english translation
 			if (!empty($translation['text_en'])) {
-
-				// Find same english translation by different key
-				$secondary_translation = database::query(
-					"select id, text_en, `text_". $language_code ."` from ". DB_PREFIX ."translations
-					where text_en = '". database::input($translation['text_en']) ."'
-					and (text_en is not null and text_en != '')
-					and (text_". self::$selected['code'] ." is not null and text_". self::$selected['code'] ." != '')
-					limit 1;"
-				)->fetch();
-
-				if ($secondary_translation) {
-					database::query(
-						"update ". DB_PREFIX ."translations
-						set `text_". $language_code ."` = '". database::input($translation['text_'.$language_code], true) ."',
-						updated_at = '". date('Y-m-d H:i:s') ."'
-						where text_en = '". database::input($translation['text_en']) ."'
-						and text_". self::$selected['code'] ." = '';"
-					);
-
-					return self::$_cache['translations'][$language_code][$code] = $secondary_translation['text_'.$language_code];
-				}
-
-				// Return english translation
 				return self::$_cache['translations'][$language_code][$code] = $translation['text_en'];
 			}
 
-			// Return default translation
+			// Otherwise return default translation
 			return self::$_cache['translations'][$language_code][$code] = $default;
 		}
 
-		public static function number_format($number, $decimals=0) {
-			return number_format((float)$number, (int)$decimals, self::$selected['decimal_point'], self::$selected['thousands_sep']);
+		public static function number_format(float $number, int $decimals=0): string {
+			return number_format($number, $decimals, self::$selected['decimal_point'], self::$selected['thousands_sep']);
 		}
 
-		public static function strftime($format, $timestamp=null) {
+		public static function strftime(string $format, ?int $timestamp=null): string {
 			trigger_error('Method language::strftime() is deprecated. Instead, use f::datetime_format()', E_USER_DEPRECATED);
 			return f::datetime_format($format, $timestamp);
-		}
-
-		public static function convert_characters($variable, $from_charset=null, $to_charset=null) {
-
-			if (!$from_charset) {
-				$from_charset = mb_internal_encoding();
-			}
-
-			if (!$to_charset) {
-				$to_charset = mb_internal_encoding();
-			}
-
-			if ($from_charset == $to_charset) {
-				return $variable;
-			}
-
-			if (!mb_convert_variables($to_charset, $from_charset, $variable)) {
-				trigger_error('Could not encode variable from '. $from_charset .' to '. $to_charset, E_USER_WARNING);
-				return false;
-			}
-
-			return $variable;
 		}
 	}

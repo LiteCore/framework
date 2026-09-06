@@ -24,8 +24,9 @@
 
 		'docs' => [
 			'jobs' => 'modules.inc.php',
-			'translation' => 'translation.inc.php',
+			'translation' => 'modules.inc.php',
 			'edit_job' => 'edit_module.inc.php',
+			'edit_translation' => 'edit_module.inc.php',
 			'run_job' => 'run_job.inc.php',
 		],
 	];

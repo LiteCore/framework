@@ -416,7 +416,7 @@
 			"columns": {
 				"id": { "type": "INT", "length": 10, "unsigned": true, "auto_increment": true },
 				"code": { "type": "VARCHAR", "length": 128, "default": "''" },
-				"text_en": { "type": "TEXT", "default": "''" },
+				"text": { "type": "TEXT", "default": "'{}'", "comment": "TYPE:JSON_TRANSLATIONS" },
 				"html": { "type": "TINYINT", "length": 1, "unsigned": true, "default": 0 },
 				"frontend": { "type": "TINYINT", "length": 1, "unsigned": true, "default": 0 },
 				"backend": { "type": "TINYINT", "length": 1, "unsigned": true, "default": 0 },

@@ -18,7 +18,7 @@
 
 			if (!isset(self::$_cache[$path])) {
 
-				// File System				
+				// File System
 				foreach (glob($path.'*', GLOB_NOSORT) as $file) { // glob() seems faster than opendir() for this operation
 
 					$file = str_replace('\\', '/', $file) . (is_dir($file) ? '/' : '');
@@ -122,7 +122,7 @@
 		}
 
 		public function stream_close(): void {
-			 fclose($this->_stream);
+			fclose($this->_stream);
 		}
 
 		public function stream_eof(): bool {
@@ -156,7 +156,7 @@
 				return false;
 			}
 
-			$path = $this->_resolve_file($path);
+			$path = $this->_resolve_path($path);
 
 			switch ($option) {
 
@@ -187,7 +187,10 @@
 		public function stream_open(string $path, string $mode, int $options, ?string &$opened_path): bool {
 
 			$path = $this->_resolve_file($path);
-			$mode = 'r'; // Force read-only
+
+			if (!getenv('SUPER_MODE')) {
+				$mode = 'r'; // Force read-only
+			}
 
 			$this->_stream = fopen($path, $mode, $options, $opened_path);
 

@@ -12,7 +12,7 @@
 		private static $_settings = [];                // Array of modification settings
 		public static  $time_elapsed = 0;              // Integer of time elapsed during operations
 
-		public static function init() {
+		public static function init(): void {
 
 			// Check if enabled
 			if (defined('VMOD_DISABLED') && filter_var(VMOD_DISABLED, FILTER_VALIDATE_BOOL)) {

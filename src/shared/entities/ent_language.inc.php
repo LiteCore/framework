@@ -17,14 +17,9 @@
 
 			$this->data = [];
 
-			database::query(
-				"show fields from ". DB_PREFIX ."languages;"
-			)->each(function($field){
+			foreach (database::schema(DB_PREFIX .'languages') as $field) {
 				$this->data[$field['Field']] = database::create_variable($field);
-			});
-
-			$this->data['direction'] = 'ltr';
-			$this->data['url_type'] = 'path';
+			}
 
 			$this->previous = $this->data;
 		}
@@ -99,7 +94,7 @@
 					name = '". database::input($this->data['name']) ."',
 					direction = '". database::input($this->data['direction']) ."',
 					locale = '". database::input($this->data['locale']) ."',
-					locale_intl = '". database::input($this->data['locale_intl']) ."',
+					intl_locale = '". database::input($this->data['intl_locale']) ."',
 					mysql_collation = '". database::input($this->data['mysql_collation']) ."',
 					url_type = '". database::input($this->data['url_type']) ."',
 					domain_name = '". database::input($this->data['domain_name']) ."',
@@ -120,21 +115,22 @@
 
 			if (!empty($this->previous['code']) && $this->data['code'] != $this->previous['code']) {
 
-					if ($this->previous['code'] == 'en') {
-						throw new Exception('You cannot not rename the english language because it is used for the PHP framework.');
+				if ($this->previous['code'] == 'en') {
+					throw new Exception('You cannot not rename the english language because it is used for the PHP framework.');
 				}
 
-				// Rename language column in translations table
+				$previous_code = database::identifier($this->previous['code']);
+				$language_code = database::identifier($this->data['code']);
 
-				if (database::query(
-					"show fields from ". DB_PREFIX ."translations
-					where `Field` = 'text_". database::identifier($this->data['code']) ."';"
-				)->num_rows) {
-						database::query(
-							"alter table ". DB_PREFIX ."translations
-						change `text_". database::identifier($this->previous['code']) ."` `text_". database::identifier($this->data['code']) ."` text not null;"
-						);
-				}
+				// Rename language code in translations table
+				database::query(
+					"update ". DB_PREFIX ."translations
+					set `text` = if(
+							json_contains_path(`text`, 'one', '$.". database::input($previous_code) ."'),
+							json_set(json_remove(`text`, '$.". database::input($previous_code) ."'),
+							'$.". database::input($language_code) ."', json_value(`text`, '$.". database::input($previous_code) ."')
+						), `text`);"
+				);
 
 				// Rename language code in entity collections
 
@@ -146,31 +142,21 @@
 					$table = DB_PREFIX . $collection['id'];
 
 					foreach ($collection['translatable'] as $column) {
-											database::query(
+						database::query(
 							"update `$table`
 							set `{$column}` = if(
-									json_contains_path(`{$column}`, 'one', '$.". database::input($this->previous['code']) ."'),
-									json_set(json_remove(`{$column}`, '$.". database::input($this->previous['code']) ."'),
-									'$.". database::input($this->data['code']) ."', json_value(`{$column}`, '$.". database::input($this->previous['code']) ."')
+									json_contains_path(`{$column}`, 'one', '$.". database::input($previous_code) ."'),
+									json_set(json_remove(`{$column}`, '$.". database::input($previous_code) ."'),
+									'$.". database::input($language_code) ."', json_value(`{$column}`, '$.". database::input($previous_code) ."')
 								), `{$column}`)
 							limit 1;"
-											);
-										}
+						);
+					}
 				}
 
 			} else {
 
-				// Add new language to translations table if not already exists.
-
-				if (!database::query(
-					"show fields from ". DB_PREFIX ."translations
-					where `Field` = 'text_". database::identifier($this->data['code']) ."';"
-				)->num_rows) {
-					database::query(
-						"alter table ". DB_PREFIX ."translations
-						add `text_". database::identifier($this->data['code']) ."` text not null after text_en;"
-					);
-				}
+				$language_code = database::identifier($this->data['code']);
 
 				// Add new language to entity collections
 
@@ -184,7 +170,7 @@
 					foreach ($collection['translatable'] as $column) {
 						database::query(
 							"update `$table`
-							set `{$column}` = json_set(ifnull(`{$column}`, '{}'), '$.". database::input($this->data['code']) ."', '')"
+							set `{$column}` = json_set(ifnull(`{$column}`, '{}'), '$.". database::input($language_code) ."', '')"
 						);
 					}
 				}
@@ -205,8 +191,8 @@
 				throw new Exception(t('error_cannot_delete_default_language', 'You must change the default language before it can be deleted.'));
 			}
 
-			if ($this->data['code'] == settings::get('site_language_code')) {
-				throw new Exception(t('error_cannot_delete_site_language', 'You must change the site language before it can be deleted.'));
+			if ($this->data['code'] == settings::get('store_language_code')) {
+				throw new Exception(t('error_cannot_delete_store_language', 'You must change the store language before it can be deleted.'));
 			}
 
 			database::query(
@@ -215,28 +201,13 @@
 				limit 1;"
 			);
 
-			// If the persisted code is a legacy/invalid identifier we still
-			// want the delete above to succeed � the bogus row is removed �
-			// but skip the column drop rather than crashing with a helper
-			// exception. A maligned code almost certainly never had a real
-			// text_<code> column anyway.
-			try {
+			// Drop the language key from every translation row.
+			$language_code = database::identifier($this->data['code']);
 
-				$safe_code = database::identifier($this->data['code']);
-
-			if (database::query(
-				"show fields from ". DB_PREFIX ."translations
-					where `Field` = 'text_". $safe_code ."';"
-			)->num_rows) {
-				database::query(
-					"alter table ". DB_PREFIX ."translations
-						drop `". 'text_' . $safe_code ."`;"
-				);
-			}
-
-			} catch (InvalidArgumentException $e) {
-				error_log('ent_language::delete: skipping text_<code> drop for invalid code ' . var_export($this->data['code'], true));
-			}
+			database::query(
+				"update ". DB_PREFIX ."translations
+				set `text` = json_remove(`text`, '$.". database::input($language_code) ."');"
+			);
 
 			$collections = include 'app://shared/collections.inc.php';
 
@@ -248,9 +219,7 @@
 				foreach ($collection['translatable'] as $column) {
 					database::query(
 						"update `$table`
-						set `{$column}` = json_remove(`{$column}`, '$.". database::input($this->data['code']) ."')
-						where id = ". (int)$row['id'] ."
-						limit 1;"
+						set `{$column}` = json_remove(`{$column}`, '$.". database::input($language_code) ."');"
 					);
 				}
 			}
