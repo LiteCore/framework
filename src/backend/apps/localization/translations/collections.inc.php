@@ -17,10 +17,10 @@
 			'entity' => 'translation',
 			'name' => t('title_modules', 'Modules'),
 		],
-		'setting_groups' => [
-			'id' => 'setting_groups',
+		'settings_groups' => [
+			'id' => 'settings_groups',
 			'entity' => 'translation',
-			'name' => t('title_setting_groups', 'Setting Groups'),
+			'name' => t('title_settings_groups', 'Setting Groups'),
 		],
 		'settings' => [
 			'id' => 'settings',
@@ -39,7 +39,7 @@
 			'name' => t('title_translations', 'Translations'),
 			'entity' => 'translation',
 			'identified_by' => ['code'],
-			'translatable' => f::array_each(array_keys(language::$languages), fn($language) => 'text_'.$language),
+			'translatable' => ['text'],
 		],
 		...$collections,
 	];

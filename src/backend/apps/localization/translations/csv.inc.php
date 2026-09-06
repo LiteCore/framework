@@ -89,7 +89,7 @@
 				} else {
 
 					$translation = database::query(
-						"select * from ". DB_PREFIX ."translations
+						"select id from ". DB_PREFIX ."translations
 						where code = '". database::input($row['code']) ."'
 						limit 1;"
 					)->fetch();
@@ -100,13 +100,23 @@
 
 							if (empty($row[$language_code])) continue;
 							if (empty($_POST['update']) && empty($_POST['append'])) continue;
-							if (empty($translation['text_'.$language_code]) && empty($_POST['append'])) continue;
-							if (!empty($translation['text_'.$language_code]) && empty($_POST['update'])) continue;
 							if (!in_array($language_code, $installed_language_codes)) continue;
+
+							$current_value = database::query(
+								"select json_unquote(coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '')) as v
+								from ". DB_PREFIX ."translations
+								where code = '". database::input($row['code']) ."'
+								limit 1;"
+							)->fetch();
+
+							$current_value = $current_value['v'] ?? '';
+
+							if (empty($current_value) && empty($_POST['append'])) continue;
+							if (!empty($current_value) && empty($_POST['update'])) continue;
 
 							database::query(
 								"update ". DB_PREFIX ."translations
-								set `text_". database::identifier($language_code) ."` = '". database::input($row[$language_code], true) ."'
+								set `text` = json_set(coalesce(`text`, '{}'), '$.". database::input($language_code) ."', '". database::input($row[$language_code], true) ."')
 								where code = '". database::input($row['code']) ."'
 								limit 1;"
 							);
@@ -118,25 +128,31 @@
 
 						if (empty($_POST['insert'])) continue;
 
-						database::query(
-							"insert into ". DB_PREFIX ."translations
-							(code) values ('". database::input($row['code']) ."');"
-						);
-
+						$languages = [];
 						foreach ($language_codes as $language_code) {
-
 							if (empty($row[$language_code])) continue;
 							if (!in_array($language_code, $installed_language_codes)) continue;
-
-							database::query(
-								"update ". DB_PREFIX ."translations
-								set text_". $language_code ." = '". database::input($row[$language_code], true) ."'
-								where code = '". database::input($row['code']) ."'
-								limit 1;"
-							);
-
-							$inserted++;
+							$languages[$language_code] = $row[$language_code];
 						}
+
+						if (!$languages) continue;
+
+						$object_parts = [];
+						foreach ($languages as $lang_code => $value) {
+							$object_parts[] = "'". database::input($lang_code) ."', '". database::input($value, true) ."'";
+						}
+						$object_sql = 'json_object('. implode(', ', $object_parts) .')';
+
+						database::query(
+							"insert into ". DB_PREFIX ."translations
+							(code, `text`, created_at) values (
+								'". database::input($row['code']) ."',
+								$object_sql,
+								'". date('Y-m-d H:i:s') ."'
+							);"
+						);
+
+						$inserted++;
 					}
 				}
 			}
@@ -187,7 +203,7 @@
 			if (in_array('translations', $_POST['collections'])) {
 				$sql_union[] = (
 					"select 'translation' as entity, frontend, backend, code, updated_at, html,
-					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "`text_". database::identifier($language_code) ."`")) ."
+					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "json_unquote(coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '')) as `text_". database::identifier($language_code) ."`")) ."
 					from ". DB_PREFIX ."translations
 					where code not regexp '^(settings_group:|settings_key:|cm|job|om|ot|pm|sm)_'"
 				);
@@ -196,16 +212,16 @@
 			if (in_array('modules', $_POST['collections'])) {
 				$sql_union[] = (
 					"select 'translation' as entity, frontend, backend, code, updated_at, html,
-					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "`text_". database::identifier($language_code) ."`")) ."
+					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "json_unquote(coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '')) as `text_". database::identifier($language_code) ."`")) ."
 					from ". DB_PREFIX ."translations
 					where code regexp '^(cm|job|om|ot|pm|sm)_'"
 				);
 			}
 
-			if (in_array('setting_groups', $_POST['collections'])) {
+			if (in_array('settings_groups', $_POST['collections'])) {
 				$sql_union[] = (
 					"select 'translation' as entity, frontend, backend, code, updated_at, html,
-					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "`text_". database::identifier($language_code) ."`")) ."
+					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "json_unquote(coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '')) as `text_". database::identifier($language_code) ."`")) ."
 					from ". DB_PREFIX ."translations
 					where code regexp '^settings_group:'"
 				);
@@ -214,7 +230,7 @@
 			if (in_array('settings', $_POST['collections'])) {
 				$sql_union[] = (
 					"select 'translation' as entity, frontend, backend, code, updated_at, html,
-					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "`text_". database::identifier($language_code) ."`")) ."
+					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "json_unquote(coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '')) as `text_". database::identifier($language_code) ."`")) ."
 					from ". DB_PREFIX ."translations
 					where code regexp '^settings_key:'"
 				);
@@ -262,7 +278,7 @@
 			} else {
 				header('Content-Type: application/csv; charset='. $_POST['charset']);
 				// language_codes have already been allowlisted above, so they
-				// are safe for the filename slot � but a whitelist filter here
+				// are safe for the filename slot — but a whitelist filter here
 				// protects against a future refactor that re-orders validation.
 				$_filename_codes = preg_replace('#[^A-Za-z0-9_-]#', '', implode('-', $_POST['language_codes']));
 				header('Content-Disposition: attachment; filename=translations-'. $_filename_codes .'.csv');
@@ -275,7 +291,7 @@
 				default => throw new Exception('Unsupported EOL character'),
 			};
 
-					echo f::csv_encode($csv, $_POST['delimiter'], $_POST['enclosure'], $_POST['escapechar'], $_POST['charset'], "\r\n");
+			echo f::csv_encode($csv, $_POST['delimiter'], $_POST['enclosure'], $_POST['escapechar'], $_POST['charset'], "\r\n");
 			exit;
 
 		} catch (Exception $e) {
@@ -359,10 +375,10 @@
 					<fieldset>
 						<legend><?php echo t('title_export', 'Export'); ?></legend>
 
-							<label class="form-group">
-								<div class="form-label"><?php echo t('title_collections', 'Collections'); ?></div>
+						<label class="form-group">
+							<div class="form-label"><?php echo t('title_collections', 'Collections'); ?></div>
 							<?php echo f::form_select('collections[]', f::array_each($collections, fn($collection) => [$collection['id'], $collection['name']]), true); ?>
-							</label>
+						</label>
 
 						<label class="form-group">
 							<div class="form-label"><?php echo t('title_languages', 'Languages'); ?></div>

@@ -42,6 +42,12 @@ node_modules/
 *.cmd
 *.lnk
 
+# Playwright
+playwright/.auth/
+playwright-report/
+test-results/
+.playwright/
+
 ######################
 # OS generated files #
 ######################

@@ -99,8 +99,8 @@
 	$senders = [
 		f::escape_html(
 			$email->format_contact([
-				'name' => settings::get('store_name'),
-				'email' => settings::get('store_email'),
+				'name' => settings::get('site_name'),
+				'email' => settings::get('site_email'),
 			]),
 		),
 	];

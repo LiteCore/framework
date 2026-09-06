@@ -24,11 +24,6 @@
 				throw new Exception(t('error_must_provide_code', 'You must provide a code'));
 			}
 
-			// AC-7: server-side validation of the language code. The HTML
-			// input has a pattern attribute, but that is client-side only �
-			// an attacker can POST any value. The code is persisted and
-			// later spliced into `text_<code>` column names in DDL, so it
-			// must match a strict locale pattern before we accept it.
 			if (!preg_match('#^[a-z]{2,5}(-[a-z0-9]{2,8})?$#i', $_POST['code'])) {
 				throw new Exception(t('error_invalid_language_code', 'Language code must be a BCP-47 style locale (e.g. "en", "de", "zh-cn")'));
 			}
@@ -71,7 +66,7 @@
 			}
 
 			if (empty($_POST['set_store']) && isset($language->data['code']) && $language->data['code'] == settings::get('site_language_code') && $language->data['code'] != $_POST['code']) {
-				throw new Exception(t('error_cannot_rename_site_language', 'You must change the store language before renaming it.'));
+				throw new Exception(t('error_cannot_rename_site_language', 'You must change the site language before renaming it.'));
 			}
 
 			if (!empty($_POST['set_default']) && empty($_POST['status']) && isset($language->data['code']) && $language->data['code'] == settings::get('default_language_code')) {
@@ -79,19 +74,19 @@
 			}
 
 			if (!empty($_POST['set_store']) && empty($_POST['status']) && isset($language->data['code']) && $language->data['code'] == settings::get('site_language_code')) {
-				throw new Exception(t('error_cannot_set_disabled_site_language', 'You cannot set a disabled language as store language.'));
+				throw new Exception(t('error_cannot_set_disabled_site_language', 'You cannot set a disabled language as site language.'));
 			}
 
 			if (!empty($_POST['locale']) && !setlocale(LC_ALL, preg_split('#\s*,\s*#', $_POST['locale'], -1, PREG_SPLIT_NO_EMPTY))) {
-				throw new Exception(strtr(t('error_not_a_valid_system_locale', '%locale is not a valid system locale on this machine'), [
-					'%locale' => $_POST['locale'] ?? 'NULL'
+				throw new Exception(strtr(t('error_not_a_valid_system_locale', '{locale} is not a valid system locale on this machine'), [
+					'{locale}' => $_POST['locale'] ?? 'NULL'
 				]));
 			}
 
 			setlocale(LC_ALL, preg_split('#\s*,\s*#', language::$selected['locale'], -1, PREG_SPLIT_NO_EMPTY)); // Restore
 
-			if (!empty($_POST['locale_intl']) && !in_array($_POST['locale_intl'], ResourceBundle::getLocales(''))) {
-				throw new Exception(t('error_not_a_valid_intl_locale', '%locale is not a valid PHP Intl locale'));
+			if (!empty($_POST['intl_locale']) && !in_array($_POST['intl_locale'], ResourceBundle::getLocales(''))) {
+				throw new Exception(t('error_not_a_valid_intl_locale', '{locale} is not a valid PHP Intl locale'));
 			}
 
 			##########
@@ -101,6 +96,7 @@
 			if (empty($_POST['domain_name'])) {
 				$_POST['domain_name'] = '';
 			}
+
 			if (empty($_POST['auto_translate'])) {
 				$_POST['auto_translate'] = '0';
 			}
@@ -116,7 +112,7 @@
 				'name',
 				'direction',
 				'locale',
-				'locale_intl',
+				'intl_locale',
 				'mysql_collation',
 				'url_type',
 				'domain_name',
@@ -151,13 +147,15 @@
 				database::query(
 					"update ". DB_PREFIX ."settings
 					set `value` = '". database::input($_POST['code']) ."'
-					where `key` = 'siet_language_code'
+					where `key` = 'site_language_code'
 					limit 1;"
 				);
 			}
 
 			if ($is_new_language) {
 				try {
+
+					$language_code = database::identifier($language->data['code']);
 
 					// Download language pack from the web
 
@@ -176,9 +174,9 @@
 					foreach ($csv as $row) {
 						database::query(
 							"insert into ". DB_PREFIX ."translations
-							(`code`, `text_". database::identifier($language->data['code']) ."`)
-							values ('". database::input($row['code']) ."', '". database::input($row['text_'.$language->data['code']]) ."')
-							on duplicate key update `text_". database::identifier($language->data['code']) ."` = '". database::input($row['text_'.$language->data['code']]) ."');"
+							(`code`, `text`)
+							values ('". database::input($row['code']) ."', json_object('". database::input($language_code) ."', '". database::input($row['text_'.$language_code]) ."'))
+							on duplicate key update `text` = json_set(coalesce(`text`, '{}'), '$.". database::input($language_code) ."', '". database::input($row['text_'.$language_code]) ."');"
 						);
 					}
 
@@ -415,16 +413,16 @@
 				<div class="col-md-4">
 					<label class="form-group">
 						<div class="form-label"><?php echo t('title_php_int_locale', 'PHP Intl Locale'); ?></div>
-						<?php echo f::form_select_intl_locale('locale_intl', true); ?>
+						<?php echo f::form_select_intl_locale('intl_locale', true); ?>
 					</label>
 				</div>
 			</div>
 
 
-					<label class="form-group">
-						<div class="form-label"><?php echo t('title_database_collation', 'Database Collation'); ?></div>
-						<?php echo f::form_select_mysql_collation('mysql_collation', true); ?>
-					</label>
+			<label class="form-group">
+				<div class="form-label"><?php echo t('title_database_collation', 'Database Collation'); ?></div>
+				<?php echo f::form_select_mysql_collation('mysql_collation', true); ?>
+			</label>
 
 			<div class="grid">
 				<div class="col-md-6">
@@ -509,7 +507,7 @@
 				<div class="col-md-6">
 					<div class="form-group">
 						<?php echo f::form_checkbox('set_default', ['1', t('description_set_as_default_language', 'Set as default language')], (isset($language->data['code']) && $language->data['code'] && $language->data['code'] == settings::get('default_language_code')) ? '1' : true); ?>
-						<?php echo f::form_checkbox('set_store', ['1', t('description_set_as_site_language', 'Set as store language')], (isset($language->data['code']) && $language->data['code'] && $language->data['code'] == settings::get('site_language_code')) ? '1' : true); ?></label>
+						<?php echo f::form_checkbox('set_store', ['1', t('description_set_as_site_language', 'Set as site language')], (isset($language->data['code']) && $language->data['code'] && $language->data['code'] == settings::get('site_language_code')) ? '1' : true); ?></label>
 					</div>
 				</div>
 			</div>

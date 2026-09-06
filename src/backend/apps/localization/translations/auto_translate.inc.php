@@ -23,12 +23,12 @@
 		$selects = [
 			"'translation' as entity",
 			't.code',
-			"coalesce(t.`text_". database::input($source_code) ."`, '') as source_text",
+			"coalesce(json_unquote(json_value(t.`text`, '$.". database::input($source_code) ."')), '') as source_text",
 			't.html',
 		];
 
 		foreach ($target_codes as $target_language_code) {
-			$selects[] = "coalesce(t.`text_". database::input($target_language_code) ."`, '') as `text_". database::input($target_language_code) ."`";
+			$selects[] = "coalesce(json_unquote(json_value(t.`text`, '$.". database::input($target_language_code) ."')), '') as `text_". database::input($target_language_code) ."`";
 		}
 
 		return (
@@ -71,19 +71,11 @@
 		$sql_union = [];
 
 		if (in_array('translations', $selected_collection_ids)) {
-			$sql_union[] = $build_translation_select($source_code, $target_codes, "code not regexp '^(settings_group:|settings_key:|cm|job|om|ot|pm|sm)_'");
+			$sql_union[] = $build_translation_select($source_code, $target_codes, "code not regexp '^(cm|job|om|ot|pm|sm)_'");
 		}
 
 		if (in_array('modules', $selected_collection_ids)) {
 			$sql_union[] = $build_translation_select($source_code, $target_codes, "code regexp '^(cm|job|om|ot|pm|sm)_'");
-		}
-
-		if (in_array('setting_groups', $selected_collection_ids)) {
-			$sql_union[] = $build_translation_select($source_code, $target_codes, "code regexp '^settings_group:'");
-		}
-
-		if (in_array('settings', $selected_collection_ids)) {
-			$sql_union[] = $build_translation_select($source_code, $target_codes, "code regexp '^settings_key:'");
 		}
 
 		foreach ($collections as $collection) {
@@ -159,7 +151,7 @@
 		if ($row['entity'] == 'translation') {
 			database::query(
 				"update ". DB_PREFIX ."translations
-				set `text_". database::input($row['target_language_code']) ."` = '". database::input($translated_text, true) ."'
+				set `text` = json_set(coalesce(`text`, '{}'), '$.". database::input($row['target_language_code']) ."', '". database::input($translated_text, true) ."')
 				where code = '". database::input($row['code']) ."'
 				limit 1;"
 			);

@@ -13,38 +13,40 @@
 
 		'menu' => [
 			[
+				'title' => t('title_countries', 'Countries'),
+				'doc' => 'countries/countries',
+			],
+			[
 				'title' => t('title_languages', 'Languages'),
 				'doc' => 'languages/languages',
-				'params' => [],
 			],
 			[
 				'title' => t('title_storage_encoding', 'Storage Encoding'),
 				'doc' => 'languages/storage_encoding',
-				'params' => [],
 			],
 			[
 				'title' => t('title_translations', 'Translations'),
 				'doc' => 'translations/translations',
-				'params' => [],
 			],
 			[
 				'title' => t('title_auto_translate', 'Auto Translate'),
 				'doc' => 'translations/auto_translate',
-				'params' => [],
 			],
 			[
 				'title' => t('title_scan_for_translations', 'Scan For Translations'),
 				'doc' => 'translations/scan',
-				'params' => [],
 			],
 			[
 				'title' => t('title_csv_import_export_translations', 'CSV Import/Export Translations'),
 				'doc' => 'translations/csv',
-				'params' => [],
 			],
 		],
 
 		'docs' => [
+			'countries/countries' => 'countries/countries.inc.php',
+			'countries/countries.json' => 'countries/countries.json.inc.php',
+			'countries/edit_country' => 'countries/edit_country.inc.php',
+			'countries/zones.json' => 'countries/zones.json.inc.php',
 			'languages/languages' => 'languages/languages.inc.php',
 			'languages/edit_language' => 'languages/edit_language.inc.php',
 			'languages/storage_encoding' => 'languages/storage_encoding.inc.php',
