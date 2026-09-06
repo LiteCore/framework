@@ -136,14 +136,15 @@ table tbody .toggle {
 	if (!empty($_GET['query'])) {
 		$sql_where_query = [
 			"p.id = '". database::input($_GET['query']) ."'",
-			"pi.title like '%". database::input($_GET['query']) ."%'",
-			"pi.content like '%". database::input($_GET['query']) ."%'",
+			"title like '%". database::input($_GET['query']) ."%'",
+			"content like '%". database::input($_GET['query']) ."%'",
 		];
 
 		$pages = database::query(
-			"select p.*, pi.title, p2.num_subpages
+			"select p.*,
+				json_value(p.title, '$.\"". language::$selected['code'] ."\"') as title,
+				p2.num_subpages
 			from ". DB_PREFIX ."pages p
-			left join ". DB_PREFIX ."pages_info pi on (p.id = pi.page_id and pi.language_code = '". database::input(language::$selected['code']) ."')
 			left join (
 				select parent_id as id, count(id) as num_subpages
 				from ". DB_PREFIX ."pages
@@ -151,11 +152,10 @@ table tbody .toggle {
 			where p.id
 			". (empty($_GET['query']) ? "and parent_id = 0" : "") ."
 			". (!empty($sql_where_query) ? "and (". implode(" or ", $sql_where_query) .")" : "") ."
-			order by p.priority, pi.title;"
+			order by p.priority, title;"
 		)->fetch_page(null, null, $_GET['page'], null, $num_rows, $num_pages);
 
 		foreach ($pages as $page) {
-
 ?>
 				<tr class="<?php echo empty($page['status']) ? 'semi-transparent' : ''; ?>">
 					<td><?php echo f::form_checkbox('pages[]', $page['id']); ?></td>
@@ -172,15 +172,16 @@ table tbody .toggle {
 		$iterator = function($parent_id, $depth=0) use (&$iterator) {
 
 			$pages_query = database::query(
-				"select p.*, pi.title, p2.num_subpages
+				"select p.*,
+					json_value(p.title, '$.\"". language::$selected['code'] ."\"') as title,
+					p2.num_subpages
 				from ". DB_PREFIX ."pages p
-				left join ". DB_PREFIX ."pages_info pi on (p.id = pi.page_id and pi.language_code = '". database::input(language::$selected['code']) ."')
 				left join (
 					select parent_id as id, count(id) as num_subpages
 					from ". DB_PREFIX ."pages
 				) p2 on (p2.id = p.id)
 				where p.parent_id = ". (int)$parent_id ."
-				order by p.priority, pi.title;"
+				order by p.priority, title;"
 			);
 
 			if (empty($parent_id)) {
