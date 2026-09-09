@@ -1,19 +1,27 @@
-// Sidebar app-menu filter.
-document.addEventListener('input', function(e) {
-	if (!e.target.matches('#sidebar input[name="filter"]')) return;
+waitFor('jQuery', ($) => {
 
-	const filter = e.target;
-	const query = filter.value;
-	const apps = document.querySelectorAll('#box-apps-menu .app');
+	// Filter
+	$('#sidebar input[name="filter"]').on({
 
-	if (query === '') {
-		apps.forEach(a => a.style.display = 'block');
-		return;
-	}
+		'input': function(){
 
-	const safe = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	const regex = new RegExp(safe, 'ig');
-	apps.forEach(app => {
-		app.style.display = regex.test(app.textContent) ? '' : 'none';
+			let query = $(this).val();
+
+			if ($(this).val() == '') {
+				$('#box-apps-menu .app').css('display', 'block');
+				return;
+			}
+
+			$('#box-apps-menu .app').each(function() {
+				var regex = new RegExp(''+ query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')  +'', 'ig');
+
+				if (regex.test($(this).text())) {
+					$(this).show();
+				} else {
+					$(this).hide();
+				}
+			});
+		}
 	});
+
 });

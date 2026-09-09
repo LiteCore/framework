@@ -117,23 +117,7 @@
 </div>
 
 <script>
-	(function() {
-		const table = document.querySelector('.data-table');
-		if (!table) return;
-		const actions = document.getElementById('actions');
-		const checkboxes = table.querySelectorAll('input[type="checkbox"]');
-
-		const update = function() {
-			if (!actions) return;
-			const anyChecked = !!table.querySelector('input[type="checkbox"]:checked');
-			if (anyChecked) {
-				actions.removeAttribute('disabled');
-			} else {
-				actions.setAttribute('disabled', '');
-			}
-		};
-
-		checkboxes.forEach(cb => cb.addEventListener('change', update));
-		update();
-	})();
+	$('.data-table :checkbox').on('change', function() {
+		$('#actions').prop('disabled', !$('.data-table :checked').length)
+	}).first().trigger('change')
 </script>

@@ -116,13 +116,11 @@
 </div>
 
 <script>
-	(function() {
-		document.querySelectorAll('.data-table input[name^="site_tags["]').forEach(checkbox => {
-			checkbox.addEventListener('change', () => {
-				const checked = document.querySelectorAll('.data-table input[name^="site_tags["]:checked');
-				document.querySelectorAll('fieldset').forEach(fs => { fs.disabled = checked.length === 0; });
-			});
-			checkbox.dispatchEvent(new Event('change'));
-		});
-	})();
+	$('.data-table input[name^="site_tags["]').on('change', function() {
+		if ($('.data-table input[name^="site_tags["]:checked').length > 0) {
+			$('fieldset').prop('disabled', false);
+		} else {
+			$('fieldset').prop('disabled', true);
+		}
+	}).trigger('change');
 </script>

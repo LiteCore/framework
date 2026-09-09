@@ -281,100 +281,86 @@
 </div>
 
 <script>
-	(function() {
-		const useHelper = document.querySelector('input[name="use_helper"]');
-		const helper = document.getElementById('regex-helper');
-		const patternInput = document.querySelector('input[name="pattern"]');
+	$('input[name="use_helper"]').on('change', function() {
+		$('#regex-helper').prop('disabled', !$('input[name="use_helper"]').is(':checked'));
+		$('input[name="pattern"]').prop('readonly', $('input[name="use_helper"]').is(':checked'));
+	}).trigger('change');
 
-		if (useHelper) {
-			useHelper.addEventListener('change', function() {
-				if (!helper || !useHelper) return;
-				helper.disabled = !useHelper.checked;
-				if (patternInput) patternInput.readOnly = useHelper.checked;
-			});
-			if (helper) helper.disabled = !useHelper.checked;
-			if (patternInput) patternInput.readOnly = useHelper.checked;
+	$('select[name="regex_helper[domain][operator]"]').on('change', function() {
+		$('input[name="regex_helper[domain][criteria]"]').prop('disabled', $('select[name="regex_helper[domain][operator]"]').val() ? false : true);
+	}).trigger('change');
+
+	$('select[name="regex_helper[path][operator]"]').on('change', function() {
+		$('input[name="regex_helper[path][criteria]"]').prop('disabled', $('select[name="regex_helper[path][operator]"]').val() ? false : true);
+	}).trigger('change');
+
+	$('select[name="regex_helper[query][operator]"]').on('change', function() {
+		$('input[name="regex_helper[query][criteria]"]').prop('disabled', $('select[name="regex_helper[query][operator]"]').val() ? false : true);
+	}).trigger('change');
+
+	$('#regex-helper').on('input change', ':input', function(e) {
+
+		if (!$('input[name="use_helper"]').is(':checked')) return;
+
+		let protocol = $('#regex-helper :input[name="regex_helper[protocol][criteria]"]').val(),
+			domain = $('#regex-helper :input[name="regex_helper[domain][criteria]"]').val() || 'domain.com',
+			path = $('#regex-helper :input[name="regex_helper[path][criteria]"]').val() || '/path/to/document',
+			query = $('#regex-helper :input[name="regex_helper[query][criteria]"]').val() || 'foo=bar';
+
+		// Escape special characters
+		if ($('#regex-helper :input[name="regex_helper[domain][operator]"]').val() != 'regex') {
+			domain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 		}
 
-		function bindCriteriaToggle(selectName, inputName) {
-			const select = document.querySelector('select[name="' + selectName + '"]');
-			const input = document.querySelector('input[name="' + inputName + '"]');
-			if (!select || !input) return;
-			select.addEventListener('change', function() { input.disabled = !select.value; });
-			input.disabled = !select.value;
-		}
-		bindCriteriaToggle('regex_helper[domain][operator]', 'regex_helper[domain][criteria]');
-		bindCriteriaToggle('regex_helper[path][operator]', 'regex_helper[path][criteria]');
-		bindCriteriaToggle('regex_helper[query][operator]', 'regex_helper[query][criteria]');
-
-		function helperVal(name) {
-			if (!helper) return '';
-			const el = helper.querySelector('input, select, textarea, button, output[name="' + name + '"]');
-			return el ? el.value : '';
+		if ($('#regex-helper :input[name="regex_helper[path][operator]"]').val() != 'regex') {
+			path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 		}
 
-		function escapeRegex(value) {
-			return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		if ($('#regex-helper :input[name="regex_helper[query][operator]"]').val() != 'regex') {
+			query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 		}
 
-		if (helper) {
-			const buildPattern = function() {
-				if (!useHelper || !useHelper.checked) return;
-				let protocol = helperVal('regex_helper[protocol][criteria]');
-				let domain = helperVal('regex_helper[domain][criteria]') || 'domain.com';
-				let path = helperVal('regex_helper[path][criteria]') || '/path/to/document';
-				let query = helperVal('regex_helper[query][criteria]') || 'foo=bar';
+		let regex = '^';
 
-				const domainOp = helperVal('regex_helper[domain][operator]');
-				const pathOp = helperVal('regex_helper[path][operator]');
-				const queryOp = helperVal('regex_helper[query][operator]');
-
-				if (domainOp !== 'regex') domain = escapeRegex(domain);
-				if (pathOp !== 'regex') path = escapeRegex(path);
-				if (queryOp !== 'regex') query = escapeRegex(query);
-
-				let regex = '^';
-
-				switch (protocol) {
-					case '':      regex += 'https?://'; break;
-					case 'http':  regex += 'http://'; break;
-					case 'https': regex += 'https://'; break;
-				}
-
-				switch (domainOp) {
-					case '^': regex += domain + '[^/]*'; break;
-					case '$': regex += '[^/]*' + domain; break;
-					case '*': regex += '[^/]*' + domain + '[^/]*'; break;
-					case '=': regex += domain; break;
-					case 'regex': regex += domain; break;
-					default:  regex += '[^/]*'; break;
-				}
-
-				switch (pathOp) {
-					case '^': regex += path + '[^\\?]*'; break;
-					case '$': regex += '[^\\?]*' + path; break;
-					case '*': regex += '[^\\?]*' + path + '[^\\?]*'; break;
-					case '=': regex += path; break;
-					case 'regex': regex += path; break;
-					default:  regex += '[^\\?]*'; break;
-				}
-
-				switch (queryOp) {
-					case '^': regex += '\\?' + query; break;
-					case '$': regex += '\\?.*' + query + '$'; break;
-					case '*': regex += '\\?.*' + query; break;
-					case '=': regex += '\\?' + query + '$'; break;
-					case 'regex': regex += query; break;
-					default:  regex += '(\\?|$)'; break;
-				}
-
-				if (patternInput) {
-					patternInput.value = (regex && regex !== '^https?://[^/]*.*?(\\?|$)') ? regex : '';
-				}
-			};
-			helper.addEventListener('input', function() { buildPattern(); });
-			helper.addEventListener('change', function() { buildPattern(); });
+		switch (protocol) {
+			case '':      regex += 'https?://'; break;
+			case 'http':  regex += 'http://'; break;
+			case 'https': regex += 'https://'; break;
 		}
-		if (useHelper) useHelper.dispatchEvent(new Event('change'));
-	})();
+
+		switch ($('#regex-helper :input[name="regex_helper[domain][operator]"]').val()) {
+			case '^': regex += domain + '[^/]*'; break;
+			case '$': regex += '[^/]*' + domain; break;
+			case '*': regex += '[^/]*' + domain + '[^/]*'; break;
+			case '=': regex += domain; break;
+			case 'regex': regex += domain; break;
+			default:  regex += '[^/]*'; break;
+		}
+
+		switch ($('#regex-helper :input[name="regex_helper[path][operator]"]').val()) {
+			case '^': regex += path + '[^\\?]*'; break;
+			case '$': regex += '[^\\?]*' + path; break;
+			case '*': regex += '[^\\?]*' + path + '[^\\?]*'; break;
+			case '=': regex += path; break;
+			case 'regex': regex += path; break;
+			default:  regex += '[^\\?]*'; break;
+		}
+
+		switch ($('#regex-helper :input[name="regex_helper[query][operator]"]').val()) {
+			case '^': regex += '\\?' + query; break;
+			case '$': regex += '\\?.*' + query + '$'; break;
+			case '*': regex += '\\?.*' + query; break;
+			case '=': regex += '\\?' + query + '$'; break;
+			case 'regex': regex += query; break;
+			default:  regex += '(\\?|$)'; break;
+		}
+
+		if (regex && regex != '^https?://[^/]*.*?(\\?|$)') {
+			$('input[name="pattern"]').val(regex);
+		} else {
+			$('input[name="pattern"]').val('');
+		}
+	});
+
+	$('input[name="use_helper"]').trigger('change'); // Init
 </script>

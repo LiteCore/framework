@@ -207,15 +207,11 @@
 </div>
 
 <script>
-	(function() {
-		const template = `<?php echo f::escape_js($html); ?>`;
-		const textarea = document.querySelector('textarea[name="multiparts[0][body]"]');
-		const preview = document.getElementById('preview');
-		if (!textarea || !preview) return;
-		textarea.addEventListener('input', () => {
-			const content = template.replace(/\{\{content\}\}/g, textarea.value);
-			const doc = preview.contentDocument || (preview.contentWindow && preview.contentWindow.document);
-			if (doc) doc.body.innerHTML = content;
-		});
-	})();
+	var template = `<?php echo f::escape_js($html); ?>`;
+
+	$('textarea[name="multiparts[0][body]"]').on('input', function(){
+		let content = template.replace(/\{\{content\}\}/g, $(this).val());
+		let iframeDoc = $('#preview')[0].contentDocument || $('#preview')[0].contentWindow.document;
+		iframeDoc.body.innerHTML = content;
+	});
 </script>

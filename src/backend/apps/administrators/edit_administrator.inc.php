@@ -432,97 +432,52 @@
 <script>
 
 	// App permissions
-	function syncDisabled(toggle, selector) {
-		const disabled = !toggle.checked;
-		document.querySelectorAll(selector).forEach(el => { el.disabled = disabled; });
-	}
+	$('input[name="apps_toggle"]').on('change', function() {
+		$('input[name^="permissions_structure[apps]"]').prop('disabled', !$(this).is(':checked'));
+		$('input[name^="permissions[apps]"][name$="[]"]').prop('disabled', !$(this).is(':checked'));
+	}).trigger('change');
 
-	const appsToggle = document.querySelector('input[name="apps_toggle"]');
-	if (appsToggle) {
-		appsToggle.addEventListener('change', () => {
-			syncDisabled(appsToggle, 'input[name^="permissions_structure[apps]"]');
-			syncDisabled(appsToggle, 'input[name^="permissions[apps]"][name$="[]"]');
-		});
-		syncDisabled(appsToggle, 'input[name^="permissions_structure[apps]"]');
-		syncDisabled(appsToggle, 'input[name^="permissions[apps]"][name$="[]"]');
-	}
-
-	document.querySelectorAll('input[name^="permissions_structure[apps]"]').forEach(checkbox => {
-		checkbox.addEventListener('change', function() {
-			const app = checkbox.closest('[data-app]');
-			if (!app) return;
-			if (checkbox.checked) {
-				const checked = app.querySelectorAll('ul input, select, textarea, button, output:checked');
-				if (!checked.length) {
-					app.querySelectorAll('ul input, select, textarea, button, output').forEach(el => { el.checked = true; });
-				}
-			} else {
-				app.querySelectorAll('ul input, select, textarea, button, output').forEach(el => { el.checked = false; });
+	$('input[name^="permissions_structure[apps]"]').on('change', function() {
+		if ($(this).prop('checked')) {
+			if (!$(this).closest('[data-app]').find('ul :input:checked').length) {
+				$(this).closest('[data-app]').find('ul :input').prop('checked', true);
 			}
-		});
+		} else {
+			$(this).closest('[data-app]').find('ul :input').prop('checked', false);
+		}
 	});
 
-	document.querySelectorAll('input[name^="permissions[apps]"][name$="[]"]').forEach(checkbox => {
-		checkbox.addEventListener('change', function() {
-			if (!checkbox.checked) return;
-			const ul = checkbox.closest('ul');
-			const app = ul && ul.closest('[data-app]');
-			if (!app) return;
-			app.childNodes.forEach(node => {
-				if (node.nodeType === 1 && node.tagName !== 'UL') {
-					node.querySelectorAll('input, select, textarea, button, output').forEach(el => { el.checked = true; });
-				}
-			});
-		});
+	$('input[name^="permissions[apps]"][name$="[]"]').on('change', function() {
+		if ($(this).is(':checked')) {
+			$(this).closest('ul').closest('[data-app]').children().not('ul').find(':input').prop('checked', true);
+		}
 	});
 
 	// Widget permissions
-	const widgetsToggle = document.querySelector('input[name="widgets_toggle"]');
-	if (widgetsToggle) {
-		widgetsToggle.addEventListener('change', function() {
-			syncDisabled(widgetsToggle, 'input[name^="permissions[widgets]"]');
-		});
-		syncDisabled(widgetsToggle, 'input[name^="permissions[widgets]"]');
-	}
+	$('input[name="widgets_toggle"]').on('change', function() {
+		$('input[name^="permissions[widgets]"]').prop('disabled', !$(this).is(':checked'));
+	}).trigger('change');
 
 	// MCP tool permissions
-	const mcpToggle = document.querySelector('input[name="mcp_toggle"]');
-	if (mcpToggle) {
-		mcpToggle.addEventListener('change', () => {
-			syncDisabled(mcpToggle, 'input[name^="permissions_structure[mcp]"]');
-			syncDisabled(mcpToggle, 'input[name^="permissions[mcp]"][name$="[]"]');
-		});
-		syncDisabled(mcpToggle, 'input[name^="permissions_structure[mcp]"]');
-		syncDisabled(mcpToggle, 'input[name^="permissions[mcp]"][name$="[]"]');
-	}
+	$('input[name="mcp_toggle"]').on('change', function() {
+		$('input[name^="permissions_structure[mcp]"]').prop('disabled', !$(this).is(':checked'));
+		$('input[name^="permissions[mcp]"][name$="[]"]').prop('disabled', !$(this).is(':checked'));
+	}).trigger('change');
 
-	document.querySelectorAll('input[name^="permissions_structure[mcp]"]').forEach(checkbox => {
-		checkbox.addEventListener('change', function() {
-			const toolset = checkbox.closest('[data-mcp-toolset-id]');
-			if (!toolset) return;
-			if (checkbox.checked) {
-				const checked = toolset.querySelectorAll('ul input, select, textarea, button, output:checked');
-				if (!checked.length) {
-					toolset.querySelectorAll('ul input, select, textarea, button, output').forEach(el => { el.checked = true; });
-				}
-			} else {
-				toolset.querySelectorAll('ul input, select, textarea, button, output').forEach(el => { el.checked = false; });
+	$('input[name^="permissions_structure[mcp]"]').on('change', function() {
+		if ($(this).prop('checked')) {
+			if (!$(this).closest('[data-mcp-toolset-id]').find('ul :input:checked').length) {
+				$(this).closest('[data-mcp-toolset-id]').find('ul :input').prop('checked', true);
 			}
-		});
+		} else {
+			$(this).closest('[data-mcp-toolset-id]').find('ul :input').prop('checked', false);
+		}
 	});
 
-	document.querySelectorAll('input[name^="permissions[mcp]"][name$="[]"]').forEach(checkbox => {
-		checkbox.addEventListener('change', function() {
-			if (!checkbox.checked) return;
-			const ul = checkbox.closest('ul');
-			const toolset = ul && ul.closest('[data-mcp-toolset-id]');
-			if (!toolset) return;
-			toolset.childNodes.forEach(node => {
-				if (node.nodeType === 1 && node.tagName !== 'UL') {
-					node.querySelectorAll('input, select, textarea, button, output').forEach(el => { el.checked = true; });
-				}
-			});
-		});
+	$('input[name^="permissions[mcp]"][name$="[]"]').on('change', function() {
+		if ($(this).is(':checked')) {
+			$(this).closest('ul').closest('[data-mcp-toolset-id]').children().not('ul').find(':input').prop('checked', true);
+		}
 	});
 
 </script>

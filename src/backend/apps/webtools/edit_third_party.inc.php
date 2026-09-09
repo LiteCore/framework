@@ -228,17 +228,8 @@
 </div>
 
 <script>
-	(function() {
-		document.querySelectorAll('input, select, textarea, button, output[name^="purpose"]').forEach(input => {
-			function update() {
-				const m = input.name.match(/\[(.*)\]$/);
-				if (!m) return;
-				const language_code = m[1];
-				const tab = document.querySelector('.nav-tabs a[href="#' + language_code + '"]');
-				if (tab) tab.style.opacity = input.value ? '1' : '0.5';
-			}
-			input.addEventListener('input', function() { update(); });
-			update();
-		});
-	})();
+	$(':input[name^="purpose"]').on('input', function(e){
+		var language_code = $(this).attr('name').match(/\[(.*)\]$/)[1];
+		$('.nav-tabs a[href="#'+language_code+'"]').css('opacity', $(this).val() ? 1 : .5);
+	}).trigger('input');
 </script>

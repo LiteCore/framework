@@ -157,14 +157,7 @@
 </div>
 
 <script>
-	(function() {
-		document.querySelectorAll('.data-table input[type="checkbox"]').forEach(checkbox => {
-			checkbox.addEventListener('change', () => {
-				const actions = document.getElementById('actions');
-				if (!actions) return;
-				actions.disabled = !document.querySelectorAll('.data-table :checked').length;
-			});
-			checkbox.dispatchEvent(new Event('change'));
-		});
-	})();
+	$('.data-table :checkbox').on('change', function() {
+		$('#actions').prop('disabled', !$('.data-table :checked').length);
+	}).first().trigger('change');
 </script>

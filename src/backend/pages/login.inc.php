@@ -443,43 +443,21 @@ body {
 </div>
 
 <script>
-	(function() {
-		const username = document.querySelector('input[name="username"]');
-		const password = document.querySelector('input[name="password"]');
-		if (username && !username.value) {
-			username.focus();
-		} else if (password) {
-			password.focus();
-		}
+	if (!$('input[name="username"]').val()) {
+		$('input[name="username"]').trigger('focus');
+	} else {
+		$('input[name="password"]').trigger('focus');
+	}
 
-		const form = document.querySelector('form[name="login_form"]');
-		if (!form) return;
-		form.addEventListener('submit', function(e) {
-			if (e.defaultPrevented) return;
-			const card = document.querySelector('#box-login .card-body');
-			const box = document.getElementById('box-login');
-			const loader = document.querySelector('.loader-wrapper');
-			if (!card || !box || !loader) return;
-			e.preventDefault();
-			card.style.transition = 'max-height .1s, opacity .1s';
-			card.style.maxHeight = card.scrollHeight + 'px';
-			requestAnimationFrame(() => {
-				card.style.maxHeight = '0';
-				card.style.opacity = '0';
-				setTimeout(() => {
-					box.style.transition = 'opacity .25s';
-					box.style.opacity = '0';
-					setTimeout(() => {
-						loader.style.display = '';
-						loader.style.opacity = '0';
-						loader.style.transition = 'opacity .1s';
-						requestAnimationFrame(() => {
-							loader.style.opacity = '1';
-							setTimeout(() => form.submit(), 100);
-						});
-					}, 250);
-				}, 100);
+	$('form[name="login_form"]').submit(function(e) {
+		e.preventDefault();
+		let form = this;
+		$('#box-login .card-body').slideUp(100, function() {
+			$('#box-login').fadeOut(250, function() {
+				$('.loader-wrapper').fadeIn(100, function() {
+					form.submit();
+				});
 			});
 		});
-	})();
+	});
 </script>

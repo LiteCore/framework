@@ -251,15 +251,11 @@ input[autocomplete="one-time-code"] {
 </section>
 
 <script>
-	(function() {
-		const code = document.querySelector('input[name="code"]');
-		if (!code) return;
-		code.focus();
-		code.addEventListener('input', () => {
-			if (code.value.length === 6) {
-				const form = code.closest('form');
-				if (form) form.submit();
-			}
-		});
-	})();
+	$('input[name="code"]').trigger('focus');
+
+	$('input[name="code"]').on('input', function() {
+		if ($(this).val().length === 6) {
+			$(this).closest('form').submit();
+		}
+	});
 </script>

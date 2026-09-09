@@ -277,42 +277,18 @@ table tbody .toggle {
 </div>
 
 <script>
-	(function() {
-		const queryInput = document.querySelector('input[name="query"]');
-		if (queryInput) {
-			queryInput.addEventListener('keydown', function(e) {
-				if (e.key === 'Enter') {
-					e.preventDefault();
-					const form = this.closest('form');
-					if (form) form.submit();
-				}
-			});
+	$('input[name="query"]').keypress(function(e) {
+		if (e.which == 13) {
+			e.preventDefault();
+			$(this).closest('form').submit();
 		}
+	});
 
-		const searchForm = document.querySelector('form[name="search_form"]');
-		if (searchForm) {
-			searchForm.querySelectorAll('select').forEach(sel => {
-				sel.addEventListener('change', function() {
-					searchForm.submit();
-				});
-			});
-		}
+	$('form[name="search_form"] select').change(function(){
+		$(this).closest('form').submit();
+	});
 
-		const table = document.querySelector('.data-table');
-		const actions = document.getElementById('actions');
-		if (table && actions) {
-			const update = function() {
-				const anyChecked = !!table.querySelector('input[type="checkbox"]:checked');
-				if (anyChecked) {
-					actions.removeAttribute('disabled');
-				} else {
-					actions.setAttribute('disabled', '');
-				}
-			};
-			table.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-				cb.addEventListener('change', update);
-			});
-			update();
-		}
-	})();
+	$('.data-table :checkbox').change(function() {
+		$('#actions').prop('disabled', !$('.data-table :checked').length);
+	}).first().trigger('change');
 </script>

@@ -527,58 +527,32 @@
 <datalist id="available-languages"></datalist>
 
 <script>
-	(function() {
-		const urlTypeRadios = document.querySelectorAll('input[name="url_type"]');
-		const domainInput = document.querySelector('input[name="domain_name"]');
-		urlTypeRadios.forEach(r => r.addEventListener('change', () => {
-			if (!domainInput) return;
-			const domainChecked = document.querySelector('input[name="url_type"][value="domain"]:checked');
-			domainInput.disabled = !domainChecked;
-		}));
-		if (domainInput) {
-			const domainChecked = document.querySelector('input[name="url_type"][value="domain"]:checked');
-			domainInput.disabled = !domainChecked;
+	$('input[name="url_type"]').on('change', function() {
+		if ($('input[name="url_type"][value="domain"]:checked').length) {
+			$('input[name="domain_name"]').prop('disabled', false);
+		} else {
+			$('input[name="domain_name"]').prop('disabled', true);
 		}
-	})();
+	}).first().trigger('change');
 
 	<?php if (!empty($available_languages)) { ?>
-	(function() {
-		const prefill = document.querySelector('select[name="prefill"]');
-		if (!prefill) return;
-		prefill.addEventListener('change', function() {
-			const option = prefill.options[prefill.selectedIndex];
-			if (!option) return;
-			const dataset = option.dataset;
-			Object.keys(dataset).forEach(key => {
-				const value = dataset[key];
-				const field_name = key
-					.replace(/([A-Z])/, '_$1')
-					.toLowerCase()
-					.replace(/^date_format$/, 'format_date')
-					.replace(/^time_format$/, 'format_time');
+	$('select[name="prefill"]').on('change', function() {
 
-				document.querySelectorAll('input, select, textarea, button, output[name="' + field_name + '"]').forEach(input => {
-					if (input.type === 'checkbox' || input.type === 'radio') {
-						if (input.value === value) input.checked = true;
-					} else {
-						input.value = value;
-					}
-				});
+		$.each($(this).find('option:selected').data(), function(key, value) {
 
-				if (key === 'direction') {
-					const checked = document.querySelector('input[name="' + field_name + '"]:checked');
-					if (!checked) return;
-					const parent = checked.closest('.btn');
-					if (parent) {
-						parent.classList.add('active');
-						const siblings = parent.parentElement ? parent.parentElement.children : [];
-						for (const sib of siblings) {
-							if (sib !== parent && sib.classList) sib.classList.remove('active');
-						}
-					}
-				}
-			});
+			var field_name = key
+				.replace(/([A-Z])/, '_$1')
+				.toLowerCase()
+				.replace(/^date_format$/, 'format_date')
+				.replace(/^time_format$/, 'format_time');
+
+			$(':input[name="'+field_name+'"]').not('[type="checkbox"]').not('[type="radio"]').val(value);
+			$('input[name="'+field_name+'"][type="checkbox"][value="'+value+'"], input[name="'+field_name+'"][type="radio"][value="'+value+'"]').prop('checked', true);
+
+			if (key == 'direction') {
+				$('input[name="'+field_name+'"]:checked').parent('.btn').addClass('active').siblings().removeClass('active');
+			}
 		});
-	})();
+	});
 	<?php } ?>
 </script>

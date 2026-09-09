@@ -103,6 +103,9 @@
 				'<script nonce="'. self::$nonce .'">window.waitFor=window.waitFor||((i,o)=>{void 0!==window[i]?o(window[i]):setTimeout((()=>waitFor(i,o)),50)});</script>',
 			]), 'waitFor');
 
+			// Load jQuery
+			self::load_script('app://assets/jquery/jquery-4.0.0.min.js', 'jquery');
+
 			// Get template settings
 			$template_config_file = match(route::$selected['endpoint'] ?? null) {
 				'backend' => 'app://backend/template/config.inc.php',
@@ -271,7 +274,7 @@
 
 				// Convert to string
 				$javascript = implode(PHP_EOL, [
-					"document.addEventListener('DOMContentLoaded', function() {",
+					'waitFor(\'jQuery\', function($) {',
 					implode(PHP_EOL . PHP_EOL, $javascript),
 					'});',
 				]);

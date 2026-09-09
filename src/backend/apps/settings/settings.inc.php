@@ -245,8 +245,6 @@
 </div>
 
 <script>
-	(function() {
-		document.querySelectorAll('input, select, textarea, button, output[name="settings[site_zone_code]"]:disabled, input, select, textarea, button, output[name="settings[default_zone_code]"]:disabled')
-			.forEach(el => { el.disabled = false; });
-	})();
+	$(':input[name="settings[site_zone_code]"]:disabled').prop('disabled', false);
+	$(':input[name="settings[default_zone_code]"]:disabled').prop('disabled', false);
 </script>

@@ -37,42 +37,24 @@
 <?php } ?>
 
 <script>
-	(function() {
-		const box = document.getElementById('box-cookie-notice');
-		if (!box) return;
-		const fire = (eventName) => {
-			document.dispatchEvent(new CustomEvent(eventName));
-		};
+	<?php if (!isset($_COOKIE['cookies_accepted'])) { ?>
+	$('#box-cookie-notice button[name="accept_cookies"]').click(function(){
+		$('#box-cookie-notice').fadeOut();
+		document.cookie = 'cookies_accepted=1; Max-Age=' + (365 * 24 * 60 * 60 * 1000) +'; Path=<?php echo WS_DIR_APP; ?>; SameSite=Lax';
+		$('document').trigger('cookiesAccepted');
+	});
 
-		<?php if (!isset($_COOKIE['cookies_accepted'])) { ?>
-		const accept = box.querySelector('button[name="accept_cookies"]');
-		const reject = box.querySelector('button[name="reject_cookies"]');
-		const cookiePath = '<?php echo WS_DIR_APP; ?>';
-		if (accept) {
-			accept.addEventListener('click', () => {
-				box.style.transition = 'opacity .2s';
-				box.style.opacity = '0';
-				setTimeout(() => box.style.display = 'none', 200);
-				document.cookie = 'cookies_accepted=1; Max-Age=' + (365 * 24 * 60 * 60) + '; Path=' + cookiePath + '; SameSite=Lax';
-				fire('cookiesAccepted');
-			});
-		}
-		if (reject) {
-			reject.addEventListener('click', () => {
-				box.style.transition = 'opacity .2s';
-				box.style.opacity = '0';
-				setTimeout(() => box.style.display = 'none', 200);
-				document.cookie = 'cookies_accepted=0; Expires=0; Path=' + cookiePath + '; SameSite=Lax';
-			});
-		}
-		<?php } ?>
+	$('#box-cookie-notice button[name="reject_cookies"]').click(function(){
+		$('#box-cookie-notice').fadeOut();
+		document.cookie = 'cookies_accepted=0; Expires=0; Path=<?php echo WS_DIR_APP; ?>; SameSite=Lax';
+	});
+	<?php } ?>
 
-		document.addEventListener('cookiesAccepted', () => {
+	$(document).on('cookiesAccepted', function(){
 			// Run code here for when cookies are accepted
-		});
+	});
 
-		if (document.cookie.match(/cookies_accepted=1/)) {
-			fire('cookiesAccepted');
-		}
-	})();
+	if (document.cookie.match(/cookies_accepted=1/)) {
+		$(document).trigger('cookiesAccepted');
+	}
 </script>

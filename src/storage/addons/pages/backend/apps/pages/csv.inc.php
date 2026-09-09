@@ -271,29 +271,11 @@
 </div>
 
 <script>
-	(function() {
-		const form = document.querySelector('form[name="import_form"]');
-		if (!form) return;
-		const resetInput = form.querySelector('input[name="reset"]');
-		const insertInput = form.querySelector('input[name="insert"]');
+	$('form[name="import_form"] input[name="reset"]').click(function(){
+		if ($(this).is(':checked') && !confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) return false;
+	});
 
-		if (resetInput) {
-			resetInput.addEventListener('click', function(e) {
-				if (this.checked && !confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) {
-					e.preventDefault();
-				}
-			});
-		}
-
-		const syncReset = function() {
-			if (!resetInput || !insertInput) return;
-			resetInput.checked = false;
-			resetInput.disabled = !insertInput.checked;
-		};
-
-		if (insertInput) {
-			insertInput.addEventListener('change', syncReset);
-			syncReset();
-		}
-	})();
+	$('form[name="import_form"] input[name="insert"]').change(function(){
+		$('form[name="import_form"] input[name="reset"]').prop('checked', false).prop('disabled', !$(this).is(':checked'));
+	}).trigger('change');
 </script>

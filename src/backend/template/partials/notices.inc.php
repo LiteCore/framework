@@ -46,13 +46,7 @@
 </div>
 
 <script>
-	(function() {
-		const notices = document.querySelector('.notices');
-		if (!notices) return;
-		setTimeout(() => {
-			notices.style.transition = 'opacity .6s';
-			notices.style.opacity = '0';
-			setTimeout(() => notices.style.display = 'none', 600);
-		}, 20e3);
-	})();
+	setTimeout(function() {
+		$('.notices').fadeOut('slow');
+	}, 20e3);
 </script>

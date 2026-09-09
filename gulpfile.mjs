@@ -130,7 +130,17 @@ gulp.task('js-backend', function() {
 		.pipe(gulp.dest('src/backend/template/js/', { overwrite: true }));
 });
 
-// Build and uglify frontend SCSS
+// Build and uglify JS files
+gulp.task('js-trumbowyg', function() {
+	return gulp
+		.src('src/assets/trumbowyg/trumb*wyg.js')
+		.pipe(sourcemaps.init())
+		.pipe(uglify())
+		.pipe(rename({ extname: '.min.js' }))
+		//.pipe(sourcemaps.write('.', { includeContent: false }))
+		.pipe(gulp.dest('src/assets/trumbowyg/', { overwrite: true }));
+});
+
 gulp.task('scss-frontend', function() {
 
 	gulp.src('src/frontend/template/scss/variables*.scss', { allowEmpty: true })
@@ -151,7 +161,6 @@ gulp.task('scss-frontend', function() {
 		.pipe(gulp.dest('src/frontend/template/css/', { overwrite: true }));
 });
 
-// Build and uglify JS files
 gulp.task('js-frontend', function() {
 	return gulp.src('src/frontend/template/js/components/*.js', { allowEmpty: true })
 		.pipe(sourcemaps.init())
@@ -162,6 +171,19 @@ gulp.task('js-frontend', function() {
 		.pipe(rename({ extname: '.min.js' }))
 		.pipe(sourcemaps.write('.', { includeContent: false }))
 		.pipe(gulp.dest('src/frontend/template/js/', { overwrite: true }));
+});
+
+// Task to compile and minify Trumbowyg SCSS
+gulp.task('scss-trumbowyg', function() {
+	return gulp
+		.src('src/assets/trumbowyg/ui/*.scss')
+		.pipe(sass(sassOptions))
+		.on('error', sass.logError)
+		.pipe(tabify()) // Use tab indentation
+		.pipe(cleancss())
+		.pipe(rename({ extname: '.min.css' }))
+		.pipe(gulp.dest('src/assets/trumbowyg/ui/'))
+		.pipe(sourcemaps.write('.', { includeContent: false }));
 });
 
 // Lint PHP files
@@ -214,6 +236,8 @@ gulp.task('iconly', function() {
 gulp.task('watch', function() {
 	gulp.watch('src/assets/litecore/scss/**/*.scss', gulp.series('scss-framework'))
 	gulp.watch('src/assets/litecore/js/framework/*.js', gulp.series('js-framework'))
+	gulp.watch('src/assets/trumbowyg/trumbowyg.js', gulp.series('js-trumbowyg'))
+	gulp.watch('src/assets/trumbowyg/**/*.scss', gulp.series('scss-trumbowyg'))
 	gulp.watch('src/backend/template/scss/**/*.scss', gulp.series('scss-backend'))
 	gulp.watch('src/backend/template/js/components/*.js', gulp.series('js-backend'))
 	gulp.watch('src/frontend/template/scss/**/*.scss', gulp.series('scss-frontend'))
@@ -224,9 +248,11 @@ const buildSeries = [
 	'js-framework',
 	'js-backend',
 	'js-frontend',
+	'js-trumbowyg',
 	'scss-framework',
 	'scss-backend',
 	'scss-frontend',
+	'scss-trumbowyg',
 ];
 
 if (process.argv.includes('--watch')) {

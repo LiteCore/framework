@@ -155,22 +155,16 @@
 </div>
 
 <script>
-	(function() {
-		document.querySelectorAll('input[type="file"]').forEach(input => {
-			input.addEventListener('change', function() {
-				const group = input.closest('.form-group');
-				if (!group) return;
-				const img = group.querySelector('img');
-				if (!img) return;
-				if (input.files && input.files[0]) {
-					const reader = new FileReader();
-					reader.onload = e => { img.src = e.target.result; };
-					reader.readAsDataURL(input.files[0]);
-				} else {
-					const original = img.getAttribute('data-original');
-					if (original) img.src = original;
-				}
-			});
-		});
-	})();
+	$('input[type="file"]').on('change', function() {
+		$form_group = $(this).closest('.form-group');
+		if (this.files && this.files[0]) {
+			var reader = new FileReader();
+			reader.onload = function(e) {
+				$form_group.find('img').attr('src', e.target.result);
+			}
+			reader.readAsDataURL(this.files[0]);
+		} else {
+			$form_group.find('img').attr('src', $form_group.find('img').data('original') );
+		}
+	});
 </script>
