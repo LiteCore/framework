@@ -454,7 +454,7 @@
 			self::$foot_tags[$key] = $tags;
 		}
 
-		public static function load_style(string|array $resources, ?string $key=null): void {
+		public static function load_style(string|array $resources, ?string $key=''): void {
 
 			if (!is_array($resources)) {
 				$resources = [$resources];
@@ -473,7 +473,7 @@
 			self::$head_tags[$key] = implode(PHP_EOL, $styles);
 		}
 
-		public static function load_script(string|array $resources, ?string $key=null): void {
+		public static function load_script(string|array $resources, ?string $key=''): void {
 
 			if (!is_array($resources)) {
 				$resources = [$resources];

@@ -116,7 +116,8 @@ button, input[type=button], input[type=reset], input[type=submit] {
 }
 
 fieldset {
-	padding: 1em 2em;
+	padding: 1em;
+	padding-top: .5em;
 	border: 1px solid var(--default-border-color);
 	border-radius: var(--border-radius);
 
@@ -127,10 +128,13 @@ fieldset {
 	legend {
 		display: table;
 		max-width: 100%;
+		font-size: .8em;
 		font-weight: 500;
+		text-transform: uppercase;
+		letter-spacing: .04em;
 		padding: 0 1em;
 		white-space: normal;
-		color: inherit;
+		color: var(--table-header-text-color, inherit);
 	}
 
 	&:disabled {

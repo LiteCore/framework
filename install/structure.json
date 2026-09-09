@@ -245,6 +245,23 @@
 				"immediate": ["immediate"]
 			}
 		},
+		"rate_limiting": {
+			"columns": {
+				"id": { "type": "BIGINT", "length": 20, "unsigned": true, "auto_increment": true },
+				"action": { "type": "VARCHAR", "length": 64 },
+				"scope_type": { "type": "VARCHAR", "length": 32, "nullable": true },
+				"scope_key": { "type": "VARCHAR", "length": 128, "nullable": true },
+				"ip_address": { "type": "VARCHAR", "length": 39 },
+				"hostname": { "type": "VARCHAR", "length": 128 },
+				"user_agent": { "type": "VARCHAR", "length": 255 },
+				"created_at": { "type": "TIMESTAMP", "default": "CURRENT_TIMESTAMP" }
+			},
+			"primary_key": ["id"],
+			"keys": {
+				"scope": ["scope_type", "scope_key", "action", "created_at"],
+				"record": ["ip_address", "action", "created_at"]
+			}
+		},
 		"sessions": {
 			"columns": {
 				"id": { "type": "VARCHAR", "length": 128 },

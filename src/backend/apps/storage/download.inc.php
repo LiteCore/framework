@@ -1,4 +1,5 @@
 <?php
+	administrator::require_login();
 	if (empty($_GET['path'])) die('Missing path');
 
 	$_GET['path'] = '/' . f::file_resolve_path($_GET['path']);

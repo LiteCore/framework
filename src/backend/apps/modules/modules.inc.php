@@ -1,5 +1,7 @@
 <?php
 
+	administrator::require_login();
+
 	extract(match(__DOC__) {
 		'jobs' => [
 			'title' => t('title_job_modules', 'Job Modules'),

@@ -364,32 +364,6 @@ fieldset[disabled] > :not(legend),
 	opacity: .5;
 }
 
-.input-group .trumbowyg-box {
-	--trumbowyg-pane-background: var(--input-addon-background);
-
-	border-start-start-radius: 0;
-	border-end-start-radius: 0;
-	border-end-end-radius: 0;
-	margin: -1px;
-	margin-bottom: -2px;
-
-	.trumbowyg-button-pane {
-		border-start-start-radius: 0;
-
-		.trumbowyg-button-group:first-child {
-			border-start-start-radius: 0;
-
-			button {
-				border-start-start-radius: 0;
-			}
-		}
-	}
-
-	.trumbowyg-editor, .trumbowyg-textarea {
-		border-end-start-radius: 0;
-	}
-}
-
 input[data-toggle="tags"] + .form-input {
 
 	.tokens {

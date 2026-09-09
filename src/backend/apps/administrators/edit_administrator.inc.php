@@ -1,5 +1,7 @@
 <?php
 
+	administrator::require_login();
+
 	if (!empty($_GET['administrator_id'])) {
 		$administrator = new ent_administrator($_GET['administrator_id']);
 	} else {
@@ -244,7 +246,7 @@
 								<?php } elseif (!empty(session::$data['totp_pending_secret'])) { ?>
 
 									<?php
-										$totp_uri = f::totp_build_uri(session::$data['totp_pending_secret'], $administrator->data['username'], settings::get('store_name'));
+										$totp_uri = f::totp_build_uri(session::$data['totp_pending_secret'], $administrator->data['username'], settings::get('site_name'));
 										$totp_svg = f::qr_generate($totp_uri, 200);
 									?>
 

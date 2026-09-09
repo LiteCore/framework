@@ -102,6 +102,10 @@ CREATE TABLE `lc_pages` (
 	`status` TINYINT(1) NOT NULL DEFAULT '0',
 	`parent_id` INT(10) UNSIGNED NOT NULL DEFAULT '0',
 	`dock` VARCHAR(64) NOT NULL DEFAULT '',
+	`title` TEXT NOT NULL DEFAULT '{}', "comment": "TYPE:JSON_TRANSLATIONS",
+	`content` MEDIUMTEXT NOT NULL DEFAULT '{}', "comment": "TYPE:JSON_TRANSLATIONS",
+	`head_title` VARCHAR(128) NOT NULL DEFAULT '{}', "comment": "TYPE:JSON_TRANSLATIONS",
+	`meta_description` VARCHAR(512) NOT NULL DEFAULT '{}', "comment": "TYPE:JSON_TRANSLATIONS",
 	`priority` INT(11) NOT NULL DEFAULT '0',
 	`updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 	`created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -109,20 +113,6 @@ CREATE TABLE `lc_pages` (
 	KEY `status` (`status`),
 	KEY `parent_id` (`parent_id`),
 	KEY `dock` (`dock`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_general_ci;
--- -----
-CREATE TABLE `lc_pages_info` (
-	`id` INT(10) UNSIGNED NOT NULL AUTO_INCREMENT,
-	`page_id` INT(10) UNSIGNED NOT NULL DEFAULT '0',
-	`language_code` CHAR(2) NOT NULL DEFAULT '',
-	`title` VARCHAR(255) NOT NULL DEFAULT '',
-	`content` MEDIUMTEXT NOT NULL DEFAULT '',
-	`head_title` VARCHAR(128) NOT NULL DEFAULT '',
-	`meta_description` VARCHAR(512) NOT NULL DEFAULT '',
-	PRIMARY KEY (`id`),
-	UNIQUE KEY `page_info` (`page_id`, `language_code`),
-	KEY `page_id` (`page_id`),
-	KEY `language_code` (`language_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_general_ci;
 -- -----
 CREATE TABLE `lc_redirects` (

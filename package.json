@@ -1,7 +1,7 @@
 {
 	"name": "litecore",
 	"title": "LiteCore",
-	"description": "Lightweight website core framework built with PHP, jQuery and HTML.",
+	"description": "Lightweight website core framework built with PHP and HTML.",
 	"version": "1.0.0",
 	"author": {
 		"name": "T. Almroth",

@@ -14,10 +14,8 @@
 		border-bottom: calc(var(--table-border-width) * 2) solid var(--table-border-color);
 		tr {
 			th {
-				padding: .5em 1em;
 				vertical-align: bottom;
 			}
-
 			td {
 				vertical-align: middle;
 			}
@@ -34,14 +32,12 @@
 	}
 
 	td, th {
-		padding: .5em 1em;
-
+		padding: .5em;
 		&:first-child {
-			padding-inline-start: var(--gutter-x);
+			padding-inline-start: 1em;
 		}
-
 		&:last-child {
-			padding-inline-end: var(--gutter-x);
+			padding-inline-end: 1em;
 		}
 	}
 
