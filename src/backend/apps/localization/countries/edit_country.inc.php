@@ -297,59 +297,107 @@
 </div>
 
 <script>
-	$('#address-format-hint').on('click', function() {
-		alert(
-			'<?php echo t('title_syntax', 'Syntax'); ?>:\n\n' +
-			'{company}, {firstname}, {lastname}, \n' +
-			'{address1}, {address2}\n' +
-			'{postcode} {city}\n' +
-			'{zone_code}, {zone_name}\n' +
-			'{country_number}, {country_code}, {country_code_3}, {country_name}, {country_domestic_name}\n'
-		)
-	})
+	(function() {
 
-	let new_zone_index = 0
-	while ($(':input[name^="zones['+new_zone_index+']"]').length) new_zone_index++
+		const hint = document.getElementById('address-format-hint');
+		if (hint) {
+			hint.addEventListener('click', function() {
+				alert(
+					'<?php echo t('title_syntax', 'Syntax'); ?>:\n\n' +
+					'{company}, {firstname}, {lastname}, \n' +
+					'{address1}, {address2}\n' +
+					'{postcode} {city}\n' +
+					'{zone_code}, {zone_name}\n' +
+					'{country_number}, {country_code}, {country_code_3}, {country_name}, {country_domestic_name}\n'
+				);
+			});
+		}
 
-	$('form[name="country_form"] .add').on('click', function(e) {
-		e.preventDefault()
-		if ($('select[name="country[code]"]').find('option:selected').val() == '') return
+		let new_zone_index = 0;
+		while (document.querySelector('input[name^="zones[' + new_zone_index + ']"], select[name^="zones[' + new_zone_index + ']"], textarea[name^="zones[' + new_zone_index + ']"]')) {
+			new_zone_index++;
+		}
 
-		let $output = $([
-			'<tr>',
-			'  <td><?php echo f::escape_js(f::form_input_hidden('zones[new_zone_index][id]', '')); ?></td>',
-			'  <td><?php echo f::escape_js(f::form_input_text('zones[new_zone_index][code]', '')); ?></td>',
-			'  <td><?php echo f::escape_js(f::form_input_text('zones[new_zone_index][name]', '')); ?></td>',
-			'  <td class="text-end"><a class="btn btn-default btn-sm remove" href="#" title="<?php echo f::escape_js(t('title_remove', 'Remove'), true); ?>"><?php echo f::escape_js(f::draw_fonticon('remove')); ?></a></td>',
-			'</tr>',
-		].join('\n')
-			.replace(/new_zone_index/g, 'new_' + new_zone_index++)
-			.replace(/new_zone_code/g, $('input[name="zone[code]"]').val())
-			.replace(/new_zone_name/g, $('input[name="zone[name]"]').val())
-		)
+		const form = document.querySelector('form[name="country_form"]');
+		if (form) {
 
-		$(this).closest('table').find('tbody').append(output)
-	})
+			const addBtn = form.querySelector('.add');
+			if (addBtn) {
+				addBtn.addEventListener('click', function(e) {
+					e.preventDefault();
+					const codeSelect = document.querySelector('select[name="country[code]"]');
+					if (codeSelect && codeSelect.options[codeSelect.selectedIndex] && codeSelect.options[codeSelect.selectedIndex].value === '') return;
 
-	$('form[name="country_form"]').on('click', '.remove', function(e) {
-		e.preventDefault()
-		$(this).closest('tr').remove()
-	})
+					const codeVal = (document.querySelector('input[name="zone[code]"]') || {}).value || '';
+					const nameVal = (document.querySelector('input[name="zone[name]"]') || {}).value || '';
+					const idx = new_zone_index++;
 
-	<?php if (!empty($available_countries)) { ?>
-	$('select[name="prefill"]').on('change', function() {
+					const row = [
+						'<tr>',
+						'  <td><?php echo f::escape_js(f::form_input_hidden('zones[new_zone_index][id]', '')); ?></td>',
+						'  <td><?php echo f::escape_js(f::form_input_text('zones[new_zone_index][code]', '')); ?></td>',
+						'  <td><?php echo f::escape_js(f::form_input_text('zones[new_zone_index][name]', '')); ?></td>',
+						'  <td class="text-end"><a class="btn btn-default btn-sm remove" href="#" title="<?php echo f::escape_js(t('title_remove', 'Remove'), true); ?>"><?php echo f::escape_js(f::draw_fonticon('remove')); ?></a></td>',
+						'</tr>',
+					].join('\n')
+						.replace(/new_zone_index/g, 'new_' + idx)
+						.replace(/new_zone_code/g, codeVal)
+						.replace(/new_zone_name/g, nameVal);
 
-		$.each($(this).find('option:selected').data(), function(key, value) {
-
-			var field_name = key.replace(/([A-Z])/, '_$1').toLowerCase()
-
-			$(':input[name="'+field_name+'"]').not('[type="checkbox"]').not('[type="radio"]').val(value)
-			$('input[name="'+field_name+'"][type="checkbox"][value="'+value+'"], input[name="'+field_name+'"][type="radio"][value="'+value+'"]').prop('checked', true)
-
-			if (key == 'direction') {
-				$('input[name="'+field_name+'"]:checked').parent('.btn').addClass('active').siblings().removeClass('active')
+					const table = this.closest('table');
+					if (table) {
+						const tbody = table.querySelector('tbody');
+						if (tbody) tbody.insertAdjacentHTML('beforeend', row);
+					}
+				});
 			}
-		})
-	})
-	<?php } ?>
+
+			form.addEventListener('click', function(e) {
+				const target = e.target.closest('.remove');
+				if (!target) return;
+				e.preventDefault();
+				const tr = target.closest('tr');
+				if (tr) tr.remove();
+			});
+		}
+
+		<?php if (!empty($available_countries)) { ?>
+		const prefill = document.querySelector('select[name="prefill"]');
+		if (prefill) {
+			prefill.addEventListener('change', function() {
+				const selected = this.options[this.selectedIndex];
+				if (!selected) return;
+				const data = selected.dataset;
+				for (const key in data) {
+					if (!Object.prototype.hasOwnProperty.call(data, key)) continue;
+					const value = data[key];
+					const field_name = key.replace(/([A-Z])/, '_$1').toLowerCase();
+
+					document.querySelectorAll('input[name="' + field_name + '"], select[name="' + field_name + '"], textarea[name="' + field_name + '"]').forEach(function(input) {
+						const type = (input.type || '').toLowerCase();
+						if (type === 'checkbox' || type === 'radio') {
+							if (input.value === value) input.checked = true;
+						} else {
+							input.value = value;
+						}
+					});
+
+					if (key === 'direction') {
+						document.querySelectorAll('input[name="' + field_name + '"]:checked').forEach(function(input) {
+							const parent = input.closest('.btn');
+							if (parent) {
+								parent.classList.add('active');
+								const siblings = parent.parentElement ? parent.parentElement.children : [];
+								for (let i = 0; i < siblings.length; i++) {
+									if (siblings[i] !== parent) siblings[i].classList.remove('active');
+								}
+							}
+						});
+					}
+				}
+			});
+		}
+		<?php } ?>
+
+	})();
 </script>

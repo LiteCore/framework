@@ -209,46 +209,20 @@
 
 		if (!$selector && !$parameters) return;
 
+		$options = [];
+		foreach ($parameters as $key => $value) {
+			$options[$key] = $value;
+		}
+
 		if (preg_match('#^(https?:)?//#', $selector)) {
-			$js = ['$.litebox(\''. $selector .'\', {'];
+			$js = ['Litebox.open('. json_encode($selector) .', '. json_encode((object)$options) .');'];
 
 		} else if ($selector) {
-			$js = ['$(\''. $selector .'\').litebox({'];
+			$js = ['document.querySelectorAll('. json_encode($selector) .').forEach(el => Litebox.attach(el, null, '. json_encode((object)$options) .'));'];
 
 		} else {
-			$js = ['$.litebox({'];
+			$js = ['Litebox.open(null, '. json_encode((object)$options) .');'];
 		}
-
-		foreach ($parameters as $key => $value) {
-			switch (gettype($parameters[$key])) {
-
-				case 'NULL':
-					$js[] = '  '. $key .': null,';
-					break;
-
-				case 'boolean':
-					$js[] = '  '. $key .': '. ($value ? 'true' : 'false') .',';
-					break;
-
-				case 'integer':
-					$js[] = '  '. $key .': '. $value .',';
-					break;
-
-				case 'string':
-					if (preg_match('#^\s*function\s*\(#', $value)) {
-						$js[] = '  '. $key .': '. $value .',';
-					} else {
-						$js[] = '  '. $key .': "'. addslashes($value) .'",';
-					}
-					break;
-
-				case 'array':
-					$js[] = '  '. $key .': ["'. implode('", "', $value) .'"],';
-					break;
-			}
-		}
-
-		$js[] = '});';
 
 		document::add_script($js, 'litebox-'. $selector);
 	}

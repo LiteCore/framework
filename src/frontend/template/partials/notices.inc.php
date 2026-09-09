@@ -45,10 +45,29 @@
 </div>
 
 <script>
-	setTimeout(function(){
-		$('#notices').fadeOut();
-	}, 20e3);
-	$('.notice [data-dismiss="notice"]').click(function(){
-		$(this).parent().slideUp();
-	});
+	(function() {
+		const box = document.getElementById('notices');
+		if (box) {
+			setTimeout(() => {
+				box.style.transition = 'opacity .4s';
+				box.style.opacity = '0';
+				setTimeout(() => box.style.display = 'none', 400);
+			}, 20e3);
+			box.addEventListener('click', e => {
+				const dismiss = e.target.closest('[data-dismiss="notice"]');
+				if (!dismiss) return;
+				e.preventDefault();
+				const notice = dismiss.parentElement;
+				if (!notice) return;
+				notice.style.transition = 'max-height .2s, opacity .2s';
+				notice.style.overflow = 'hidden';
+				notice.style.maxHeight = notice.scrollHeight + 'px';
+				requestAnimationFrame(() => {
+					notice.style.maxHeight = '0';
+					notice.style.opacity = '0';
+					setTimeout(() => notice.remove(), 200);
+				});
+			});
+		}
+	})();
 </script>

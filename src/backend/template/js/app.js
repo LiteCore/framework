@@ -1,214 +1,224 @@
 /*!
-	LiteCore v1.0.0 - Lightweight website core framework built with PHP, jQuery and HTML.
+	LiteCore v1.0.0 - Lightweight website core framework built with PHP and HTML.
 	Link: https://www.litecore.dev/
 	License: CC-BY-ND-4.0
 	Author: T. Almroth
 */
 
-waitFor('jQuery', ($) => {
+/*!
+	LiteCore v1.0.0 - Lightweight website core framework built with PHP and HTML.
+	Link: https://www.litecore.dev/
+	License: CC-BY-ND-4.0
+	Author: T. Almroth
+*/
 
-	// CSRF token for AJAX requests
-	$.ajaxPrefilter(function(options, originalOptions, jqXHR) {
-		if (!/^(GET|HEAD|OPTIONS)$/i.test(options.type) && window._env && window._env.csrf_token) {
-			jqXHR.setRequestHeader('X-CSRF-Token', window._env.csrf_token);
+// CSRF token — wrap window.fetch so all non-GET requests carry X-CSRF-Token.
+(function() {
+	const originalFetch = window.fetch ? window.fetch.bind(window) : null;
+	if (!originalFetch) return;
+	window.fetch = function(input, init) {
+		init = init || {};
+		const method = (init.method || (input && input.method) || 'GET').toUpperCase();
+		if (!/^(GET|HEAD|OPTIONS)$/.test(method) && window._env && window._env.csrf_token) {
+			init.headers = Object.assign({}, init.headers || {}, { 'X-CSRF-Token': window._env.csrf_token });
 		}
+		return originalFetch(input, init);
+	};
+})();
+
+
+// Sidebar app-menu filter.
+document.addEventListener('input', function(e) {
+	if (!e.target.matches('#sidebar input[name="filter"]')) return;
+
+	const filter = e.target;
+	const query = filter.value;
+	const apps = document.querySelectorAll('#box-apps-menu .app');
+
+	if (query === '') {
+		apps.forEach(a => a.style.display = 'block');
+		return;
+	}
+
+	const safe = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const regex = new RegExp(safe, 'ig');
+	apps.forEach(app => {
+		app.style.display = regex.test(app.textContent) ? '' : 'none';
 	});
-
-});
-
-waitFor('jQuery', ($) => {
-
-	// Filter
-	$('#sidebar input[name="filter"]').on({
-
-		'input': function(){
-
-			let query = $(this).val();
-
-			if ($(this).val() == '') {
-				$('#box-apps-menu .app').css('display', 'block');
-				return;
-			}
-
-			$('#box-apps-menu .app').each(function() {
-				var regex = new RegExp(''+ query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')  +'', 'ig');
-
-				if (regex.test($(this).text())) {
-					$(this).show();
-				} else {
-					$(this).hide();
-				}
-			});
-		}
-	});
-
-});
-
-waitFor('jQuery', ($) => {
-
-	// Keep session alive
-	let timer_keep_alive = setInterval(function(){
-		$.get({
-			url: window._env.platform.path + 'ajax/keep_alive',
-			cache: false
-		});
-	}, 60e3)
-
-});
-
-waitFor('jQuery', ($) => {
-
-	// Sidebar Filter
-	$('#sidebar input[name="filter"]').on({
-
-		'input': function(){
-
-			let query = $(this).val();
-
-			if ($(this).val() == '') {
-				$('#box-apps-menu .app').css('display', 'block');
-				return;
-			}
-
-			$('#box-apps-menu .app').each(function(){
-				var regex = new RegExp(''+ query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')  +'', 'ig');
-				console.log()
-				if (regex.test($(this).text())) {
-					$(this).show();
-				} else {
-					$(this).hide();
-				}
-			});
-		}
-	});
-
-	// AJAX Search
-	let timer_ajax_search = null;
-	let xhr_search = null;
-
-	$('#search input[name="query"]').on({
-
-		'focus': function(){
-			if ($(this).val()) {
-				$('#search.dropdown').addClass('open');
-			}
-		},
-
-		'blur': function(){
-			if (!$('#search').filter(':hover').length) {
-				$('#search.dropdown').removeClass('open');
-			} else {
-				$('#search.dropdown').on('blur', function() {
-					$('#search.dropdown').removeClass('open');
-				});
-			}
-		},
-
-		'input': function(){
-
-			if (xhr_search) {
-				xhr_search.abort();
-			}
-
-			let $searchField = $(this);
-
-			if ($searchField.val()) {
-
-				$('#search .results').html([
-					'<div class="loader-wrapper text-center">',
-					'  <div class="loader" style="width: 48px; height: 48px;"></div>',
-					'</div>'
-				].join('\n'));
-
-				$('#search.dropdown').addClass('open');
-
-			} else {
-				$('#search .results').html('');
-				$('#search.dropdown').removeClass('open');
-				return;
-			}
-
-			clearTimeout(timer_ajax_search);
-
-			timer_ajax_search = setTimeout(function() {
-				xhr_search = $.ajax({
-					type: 'get',
-					async: true,
-					cache: false,
-					url: _env.backend.url + 'search_results.json?query=' + $searchField.val(),
-					dataType: 'json',
-
-					beforeSend: function(jqXHR) {
-						jqXHR.overrideMimeType('text/html;charset=' + $('html meta[charset]').attr('charset'));
-					},
-
-					error: function(jqXHR, textStatus, errorThrown) {
-						$('#search .results').text(textStatus + ': ' + errorThrown);
-					},
-
-					success: function(json) {
-
-						$('#search .results').html('');
-
-						if (!$('#search input[name="query"]').val()) {
-							$('#search .results').html('Search');
-							return;
-						}
-
-						$.each(json, function(i, group) {
-
-							if (group.results.length) {
-
-								$('#search .results').append(
-									'<h3>'+ group.name +'</h3>' +
-									'<ul class="flex flex-rows flex-nogap" data-group="'+ group.name +'"></ul>'
-								);
-
-								$.each(group.results, function(i, result) {
-
-									var $li = $([
-										'<li class="result">',
-										'  <a class="list-group-item" href="'+ result.link +'" style="border-inline-start: 3px solid '+ group.theme.color +'; background: '+ group.theme.color +'11;">',
-										'    <small class="id float-end">#'+ result.id +'</small>',
-										'    <div class="title">'+ result.title +'</div>',
-										'    <div class="description"><small>'+ result.description +'</small></div>',
-										'  </a>',
-										'</li>'
-									].join('\n'));
-
-									$('#search .results ul[data-group="'+ group.name +'"]').append($li);
-								});
-							}
-						});
-
-						if ($('#search .results').html() == '') {
-							$('#search .results').html('<p class="text-center no-results"><em>:(</em></p>');
-						}
-					},
-				});
-			}, 500);
-		}
-	});
-
 });
 
 
-waitFor('jQuery', function($){
+// Keep the admin session alive.
+setInterval(function() {
+	if (window._env && window._env.platform && window._env.platform.path) {
+		fetch(window._env.platform.path + 'ajax/keep_alive', { cache: 'no-store' });
+	}
+}, 60e3);
 
-	$('button[name="font_size"]').on('click', function(){
-		let new_size = parseInt($(':root').css('--default-text-size').split('px')[0]) + (($(this).val() == 'increase') ? 1 : -1);
-		$(':root').css('--default-text-size', new_size + 'px');
-		document.cookie = `font_size=${new_size}; Path=${_env.platform.path}; Max-Age=2592000;`;
+
+// Sidebar app-menu filter — re-bound to the search field as well.
+document.addEventListener('input', function(e) {
+	if (!e.target.matches('#sidebar input[name="filter"]')) return;
+	const filter = e.target;
+	const query = filter.value;
+	const apps = document.querySelectorAll('#box-apps-menu .app');
+	if (query === '') {
+		apps.forEach(a => a.style.display = 'block');
+		return;
+	}
+	const safe = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const regex = new RegExp(safe, 'ig');
+	apps.forEach(app => {
+		app.style.display = regex.test(app.textContent) ? '' : 'none';
+	});
+});
+
+// AJAX Search.
+(function() {
+	let timer = null;
+	let xhr = null;
+
+	const searchField = document.querySelector('#search input[name="query"]');
+	const searchDropdown = document.querySelector('#search.dropdown');
+	const resultsBox = document.querySelector('#search .results');
+	if (!searchField || !searchDropdown || !resultsBox) return;
+
+	searchField.addEventListener('focus', () => {
+		if (searchField.value) searchDropdown.classList.add('open');
 	});
 
-	$('input[name="dark_mode"]').on('click', function(){
-		if ($(this).val() == 1) {
-			document.cookie = `dark_mode=1; Path=${_env.platform.path}; Max-Age=2592000;`;
-			$('html').addClass('dark-mode');
+	searchField.addEventListener('blur', () => {
+		// Defer — let click handlers on dropdown items register first.
+		setTimeout(() => {
+			if (!searchDropdown.matches(':hover')) {
+				searchDropdown.classList.remove('open');
+			}
+		}, 0);
+	});
+
+	searchField.addEventListener('input', () => {
+		if (xhr) {
+			try { xhr.abort(); } catch (_) { /* ignore */ }
+			xhr = null;
+		}
+
+		const value = searchField.value;
+		if (value) {
+			resultsBox.innerHTML = [
+				'<div class="loader-wrapper text-center">',
+				'  <div class="loader" style="width: 48px; height: 48px;"></div>',
+				'</div>',
+			].join('\n');
+			searchDropdown.classList.add('open');
 		} else {
-			document.cookie = `dark_mode=0; Path=${_env.platform.path}; Max-Age=2592000;`;
-			$('html').removeClass('dark-mode');
+			resultsBox.innerHTML = '';
+			searchDropdown.classList.remove('open');
+			return;
 		}
+
+		clearTimeout(timer);
+		timer = setTimeout(async () => {
+			const url = (window._env && window._env.backend && window._env.backend.url ? window._env.backend.url : '')
+				+ 'search_results.json?query=' + encodeURIComponent(value);
+			const controller = new AbortController();
+			xhr = controller;
+			try {
+				const charset = (document.querySelector('html meta[charset]') || {}).charset || 'utf-8';
+				const response = await fetch(url, {
+					method: 'GET',
+					cache: 'no-store',
+					signal: controller.signal,
+					headers: { 'Accept': 'application/json; charset=' + charset },
+				});
+				if (!response.ok) throw new Error(response.statusText);
+				const groups = await response.json();
+				renderResults(groups);
+			} catch (err) {
+				if (err.name === 'AbortError') return;
+				resultsBox.textContent = (err && err.message) || 'Request failed';
+			} finally {
+				if (xhr === controller) xhr = null;
+			}
+		}, 500);
 	});
+
+	function escapeHtml(s) {
+		return String(s == null ? '' : s)
+			.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+	}
+
+	function renderResults(groups) {
+		resultsBox.innerHTML = '';
+		const stillQuerying = document.querySelector('#search input[name="query"]').value;
+		if (!stillQuerying) {
+			resultsBox.textContent = 'Search';
+			return;
+		}
+		let appended = 0;
+		(groups || []).forEach(group => {
+			if (!group.results || !group.results.length) return;
+			const heading = document.createElement('h3');
+			heading.textContent = group.name;
+			resultsBox.appendChild(heading);
+			const list = document.createElement('ul');
+			list.className = 'flex flex-rows flex-nogap';
+			list.setAttribute('data-group', group.name);
+			resultsBox.appendChild(list);
+			group.results.forEach(result => {
+				const li = document.createElement('li');
+				li.className = 'result';
+				const link = document.createElement('a');
+				link.className = 'list-group-item';
+				link.href = result.link;
+				link.style.borderInlineStart = '3px solid ' + (group.theme && group.theme.color || '');
+				link.style.background = (group.theme && group.theme.color ? group.theme.color + '11' : '');
+				link.innerHTML = [
+					'  <small class="id float-end">#' + escapeHtml(result.id) + '</small>',
+					'  <div class="title">' + escapeHtml(result.title) + '</div>',
+					'  <div class="description"><small>' + escapeHtml(result.description) + '</small></div>',
+				].join('\n');
+				li.appendChild(link);
+				list.appendChild(li);
+				appended++;
+			});
+		});
+		if (!appended) {
+			resultsBox.innerHTML = '<p class="text-center no-results"><em>:(</em></p>';
+		}
+	}
+
+})();
+
+
+// Theme controls — font size + dark mode toggles.
+document.addEventListener('click', function(e) {
+
+	// Font size
+	const fontBtn = e.target.closest('button[name="font_size"]');
+	if (fontBtn) {
+		const root = document.documentElement;
+		const current = parseInt(getComputedStyle(root).getPropertyValue('--default-text-size').split('px')[0], 10) || 0;
+		const delta = fontBtn.value === 'increase' ? 1 : -1;
+		const next = current + delta;
+		root.style.setProperty('--default-text-size', next + 'px');
+		const path = (window._env && window._env.platform && window._env.platform.path) || '/';
+		document.cookie = 'font_size=' + next + '; Path=' + path + '; Max-Age=2592000;';
+		return;
+	}
+
+	// Dark mode
+	const darkInput = e.target.closest('input[name="dark_mode"]');
+	if (darkInput) {
+		const path = (window._env && window._env.platform && window._env.platform.path) || '/';
+		if (darkInput.value == 1) {
+			document.cookie = 'dark_mode=1; Path=' + path + '; Max-Age=2592000;';
+			document.documentElement.classList.add('dark-mode');
+		} else {
+			document.cookie = 'dark_mode=0; Path=' + path + '; Max-Age=2592000;';
+			document.documentElement.classList.remove('dark-mode');
+		}
+		return;
+	}
 
 });

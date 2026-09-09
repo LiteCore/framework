@@ -943,674 +943,655 @@ textarea.warning {
 </datalist>
 
 <script>
+(function() {
+	const escapeJs = (s) => String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n').replace(/\r/g, '\\r');
 
-	$('input[name="name"]').on('change', function() {
-		if ($(this).val() != '' && $('input[name="id"]').val() == '') {
-			$('input[name="id"]').val($(this).val().toLowerCase().replace(/[^a-z0-9_\- ]/g, '').replace(/[^a-z0-9_]+/g, '_'));
-		}
-	});
-
-	// Tabs
-
-
-	$('.tabs').on('click', '[data-toggle="tab"]', function(e) {
-		let $target = $($(this).attr('href'));
-		$target.find(':input[name$="[content]"]').trigger('input');
-	});
-
-	$('.tabs .add').on('click', function(e) {
-		e.preventDefault();
-
-		let __index__ = 1;
-		while ($('.tab-content[id="tab-new_'+__index__+'"]').length) __index__++;
-
-		let $tab = $([
-			'<a class="nav-link" data-toggle="tab" href="#tab-__index__">',
-			'	<span class="file">__index__</span> <span class="btn btn-default btn-sm remove" title="<?php echo t('title_remove', 'Remove'); ?>">',
-			'		<?php echo f::escape_js(f::draw_fonticon('remove')); ?></span></a>',
-		].join('\n')
-			.replace(/__index__/g, 'new_' + __index__)
-		);
-
-		let $tab_pane = $(
-			$('#new-tab-content-template').html()
-			.replace(/__index__/g, __index__++)
-		).hide();
-
-		$(this).before($tab);
-		$('#files').append($tab_pane);
-
-		$(this).prev().trigger('click');
-	});
-
-	$('.tabs').on('click', '.remove', function(e) {
-		e.preventDefault();
-
-		if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) return false;
-
-		let $tab = $(this).closest('.nav-link'),
-			tab_pane = $($tab.attr('href'));
-
-		if ($tab.prev('[data-toggle="tab"]').length) {
-			$tab.prev('[data-toggle="tab"]').trigger('click');
-
-		} else if ($tab.next('[data-toggle="tab"]').length) {
-			$tab.next('[data-toggle="tab"]').trigger('click');
-		}
-
-		$tab_pane.remove();
-		$tab.remove();
-	});
-
-	// Storage
-
-	$('input[type="file"]').on({
-		//change: function(){
-		//	$(this).closest('form').submit();
-		//},
-		mouseenter: function(){
-			$('.dropzone').addClass('in');
-		},
-		mouseleave: function(){
-			$('.dropzone').removeClass('in');
-		}
-	});
-
-	$('.dropzone').on({
-
-		dragover: function(e){
-			e.preventDefault();
-			e.stopPropagation();
-			$(this).addClass('in');
-		},
-
-		dragenter: function(e){
-			$(this).addClass('in');
-		},
-
-		dragleave: function(e){
-			let dropzone = this.getBoundingClientRect();
-			if (e.originalEvent.x < dropzone.left || e.originalEvent.x > dropzone.left + dropzone.width
-			|| e.originalEvent.y < dropzone.top || e.originalEvent.y > dropzone.top + dropzone.height) {
-				$(this).removeClass('in');
+	// Auto-fill id from name
+	const nameInput = document.querySelector('input[name="name"]');
+	const idInput = document.querySelector('input[name="id"]');
+	if (nameInput && idInput) {
+		nameInput.addEventListener('change', () => {
+			if (nameInput.value && !idInput.value) {
+				idInput.value = nameInput.value.toLowerCase()
+					.replace(/[^a-z0-9_\- ]/g, '')
+					.replace(/[^a-z0-9_]+/g, '_');
 			}
-		},
-
-		drop: function(e) {
-			e.stopPropagation();
-			e.preventDefault();
-
-			let items = e.originalEvent.dataTransfer.items;
-
-			getFilesDataTransferItems(items).then(files => {
-
-				let form_data = new FormData();
-
-				$.each(files, function(i, file) {
-					form_data.append('files[]', file);
-					form_data.append('paths[]', file.relpath);
-				});
-
-				form_data.append('upload', 'true');
-
-				$.ajax({
-					type: 'post',
-					data: form_data,
-					processData: false,
-					contentType: false,
-					dataType: 'html',
-					success: function(response){
-						$('.file-browser').html(
-							$('.file-browser', response).html()
-						);
-					}
-				});
-			});
-
-			$(this).removeClass('in');
-		}
-	});
-
-	function getFilesDataTransferItems(dataTransferItems) {
-		function traverseFileTreePromise(item, path = '', files) {
-			return new Promise(resolve => {
-				if (!item) return;
-				if (item.isFile) {
-					item.file(file => {
-						file.relpath = (path || '') + file.name;
-						files.push(file);
-						resolve(file);
-					});
-				} else if (item.isDirectory) {
-					let dirReader = item.createReader();
-					dirReader.readEntries(entries => {
-						let entriesPromises = [];
-						for (let entr of entries)
-							entriesPromises.push(
-								traverseFileTreePromise(entr, (path || '') + item.name + '/', files)
-							);
-						resolve(Promise.all(entriesPromises));
-					});
-				}
-			});
-		}
-
-		let files = [];
-		return new Promise((resolve, reject) => {
-			let entriesPromises = [];
-			for (let it of dataTransferItems)
-				entriesPromises.push(
-					traverseFileTreePromise(it.webkitGetAsEntry(), null, files)
-				);
-			Promise.all(entriesPromises).then(entries => {
-				resolve(files);
-			});
 		});
 	}
 
-	$('.file-browser').on('contextmenu', '.item', function(e) {
-		e.preventDefault();
-
-		$item = $(this);
-
-		let $contextmenu = $([
-			'<nav class="context-menu">',
-			'	<ul class="list-unstyled">',
-			'		<li class="item rename"><?php echo f::draw_fonticon('edit'); ?> <?php echo t('title_rename', 'Rename'); ?></a>',
-			'		<li class="item delete"><?php echo f::draw_fonticon('delete'); ?> <?php echo t('title_delete', 'Delete'); ?></a>',
-			'	</ul>',
-			'</nav>',
-		].join('\n'));
-
-
-		$contextmenu.find('.rename').on('click', function(){
-
-			let form_data = new FormData();
-			form_data.append('storage_action', 'rename');
-			form_data.append('file', $item.data('path'));
-
-			let new_name = prompt('<?php echo t('title_new_name', 'New Name'); ?>', $item.data('path'));
-
-			if (!new_name) {
-				$('.context-menu').remove();
-				$('body').off('click');
-				return;
-			}
-
-			form_data.append('new_name', new_name.trim());
-
-			$.ajax({
-				type: 'post',
-				data: form_data,
-				processData: false,
-				contentType: false,
-				dataType: 'html',
-				success: function(response){
-					$('.file-browser').html(
-						$('.file-browser', response).html()
-					);
-					$('.context-menu').remove();
-					$('body').off('click');
+	// Tabs: on tab click trigger input on matching inputs
+	document.querySelectorAll('.tabs').forEach(tabs => {
+		tabs.addEventListener('click', e => {
+			const link = e.target.closest('[data-toggle="tab"]');
+			if (link) {
+				const href = link.getAttribute('href');
+				if (href) {
+					const target = document.querySelector(href);
+					if (target) {
+						target.querySelectorAll('input, select, textarea, button, output[name$="[content]"]').forEach(i => {
+							i.dispatchEvent(new Event('input', { bubbles: true }));
+						});
+					}
 				}
-			});
+			}
 		});
+	});
 
-		$contextmenu.find('.delete').on('click', function(){
+	// Add tab
+	document.querySelectorAll('.tabs .add').forEach(addBtn => {
+		addBtn.addEventListener('click', function(e) {
+			e.preventDefault();
+			let idx = 1;
+			while (document.querySelector('.tab-content[id="tab-new_'+idx+'"]')) idx++;
+			const tab = document.createElement('a');
+			tab.className = 'nav-link';
+			tab.setAttribute('data-toggle', 'tab');
+			tab.href = '#tab-new_' + idx;
+			tab.innerHTML = '<span class="file">new_' + idx + '</span> <span class="btn btn-default btn-sm remove" title="<?php echo f::escape_js(t('title_remove', 'Remove')); ?>"><?php echo f::escape_js(f::draw_fonticon('remove')); ?></span>';
+			const tpl = document.querySelector('#new-tab-content-template');
+			const tab_pane = document.createElement('div');
+			if (tpl) {
+				tab_pane.innerHTML = tpl.innerHTML.replace(/__index__/g, String(idx + 1));
+				tab_pane.style.display = 'none';
+			}
+			this.parentNode.insertBefore(tab, this);
+			const files = document.querySelector('#files');
+			if (files) files.appendChild(tab_pane);
+			tab.click();
+		});
+	});
 
-			if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) {
-				$('.context-menu').remove();
-				$('body').off('click');
-				return;
+	// Remove tab
+	document.querySelectorAll('.tabs').forEach(tabs => {
+		tabs.addEventListener('click', e => {
+			const remove = e.target.closest('.remove');
+			if (!remove) return;
+			e.preventDefault();
+			if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) return;
+			const tab = remove.closest('.nav-link');
+			if (!tab) return;
+			const tab_pane = document.querySelector(tab.getAttribute('href'));
+			const prev = tab.previousElementSibling && tab.previousElementSibling.matches('[data-toggle="tab"]') ? tab.previousElementSibling : null;
+			const next = tab.nextElementSibling && tab.nextElementSibling.matches('[data-toggle="tab"]') ? tab.nextElementSibling : null;
+			if (prev) prev.click();
+			else if (next) next.click();
+			if (tab_pane) tab_pane.remove();
+			tab.remove();
+		});
+	});
+
+	// File input: hover effect for dropzone
+	const dropzone = document.querySelector('.dropzone');
+	document.querySelectorAll('input[type="file"]').forEach(input => {
+		input.addEventListener('mouseenter', () => { if (dropzone) dropzone.classList.add('in'); });
+		input.addEventListener('mouseleave', () => { if (dropzone) dropzone.classList.remove('in'); });
+	});
+
+	function traverseFileTreePromise(item, path, files) {
+		return new Promise(resolve => {
+			if (!item) return;
+			if (item.isFile) {
+				item.file(file => {
+					file.relpath = (path || '') + file.name;
+					files.push(file);
+					resolve(file);
+				});
+			} else if (item.isDirectory) {
+				const dirReader = item.createReader();
+				dirReader.readEntries(entries => {
+					const promises = [];
+					for (const entry of entries) {
+						promises.push(traverseFileTreePromise(entry, (path || '') + item.name + '/', files));
+					}
+					resolve(Promise.all(promises));
+				});
+			}
+		});
+	}
+
+	function getFilesDataTransferItems(dataTransferItems) {
+		const files = [];
+		return new Promise(resolve => {
+			const promises = [];
+			for (const it of dataTransferItems) {
+				const entry = typeof it.webkitGetAsEntry === 'function' ? it.webkitGetAsEntry() : null;
+				if (entry) promises.push(traverseFileTreePromise(entry, '', files));
+			}
+			Promise.all(promises).then(() => resolve(files));
+		});
+	}
+
+	if (dropzone) {
+		dropzone.addEventListener('dragover', e => {
+			e.preventDefault();
+			e.stopPropagation();
+			dropzone.classList.add('in');
+		});
+		dropzone.addEventListener('dragenter', () => { dropzone.classList.add('in'); });
+		dropzone.addEventListener('dragleave', e => {
+			const rect = dropzone.getBoundingClientRect();
+			if (e.clientX < rect.left || e.clientX > rect.left + rect.width
+				|| e.clientY < rect.top || e.clientY > rect.top + rect.height) {
+				dropzone.classList.remove('in');
+			}
+		});
+		dropzone.addEventListener('drop', function(e) {
+			e.stopPropagation();
+			e.preventDefault();
+			const items = e.dataTransfer && e.dataTransfer.items;
+			if (!items) return;
+			getFilesDataTransferItems(items).then(files => {
+				const form_data = new FormData();
+				files.forEach(file => {
+					form_data.append('files[]', file);
+					form_data.append('paths[]', file.relpath);
+				});
+				form_data.append('upload', 'true');
+				return fetch(window.location.href, { method: 'POST', body: form_data });
+			}).then(r => r.text()).then(response => {
+				const parser = new DOMParser();
+				const doc = parser.parseFromString(response, 'text/html');
+				const inner = doc.querySelector('.file-browser');
+				const target = document.querySelector('.file-browser');
+				if (inner && target) target.innerHTML = inner.innerHTML;
+			}).catch(err => console.error(err));
+			dropzone.classList.remove('in');
+		});
+	}
+
+	// File-browser context menu
+	const fileBrowser = document.querySelector('.file-browser');
+	if (fileBrowser) {
+		fileBrowser.addEventListener('contextmenu', e => {
+			const item = e.target.closest('.item');
+			if (!item) return;
+			e.preventDefault();
+
+			const menu = document.createElement('nav');
+			menu.className = 'context-menu';
+			menu.innerHTML = [
+				'<ul class="list-unstyled">',
+				'	<li class="item rename"><?php echo f::draw_fonticon('edit'); ?> <?php echo f::escape_js(t('title_rename', 'Rename')); ?></li>',
+				'	<li class="item delete"><?php echo f::draw_fonticon('delete'); ?> <?php echo f::escape_js(t('title_delete', 'Delete')); ?></li>',
+				'</ul>',
+			].join('\n');
+
+			function closeMenu() {
+				menu.remove();
+				document.removeEventListener('click', onBodyClick, true);
 			}
 
-			let form_data = new FormData();
-			form_data.append('storage_action', 'delete');
-			form_data.append('file', $item.data('path'));
+			menu.querySelector('.rename').addEventListener('click', () => {
+				const formData = new FormData();
+				formData.append('storage_action', 'rename');
+				formData.append('file', item.dataset.path || '');
+				const newName = prompt('<?php echo t('title_new_name', 'New Name'); ?>', item.dataset.path || '');
+				if (!newName) { closeMenu(); return; }
+				formData.append('new_name', newName.trim());
+				fetch(window.location.href, { method: 'POST', body: formData })
+					.then(r => r.text())
+					.then(response => {
+						const parser = new DOMParser();
+						const doc = parser.parseFromString(response, 'text/html');
+						const inner = doc.querySelector('.file-browser');
+						if (inner && fileBrowser) fileBrowser.innerHTML = inner.innerHTML;
+						closeMenu();
+					})
+					.catch(err => console.error(err));
+			});
 
-			$.ajax({
-				type: 'post',
-				data: form_data,
-				processData: false,
-				contentType: false,
-				dataType: 'html',
-				success: function(){
-					$item.closest('li').remove();
-					$('.context-menu').remove();
-					$('body').off('click');
+			menu.querySelector('.delete').addEventListener('click', () => {
+				if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) { closeMenu(); return; }
+				const formData = new FormData();
+				formData.append('storage_action', 'delete');
+				formData.append('file', item.dataset.path || '');
+				fetch(window.location.href, { method: 'POST', body: formData })
+					.then(() => {
+						const li = item.closest('li');
+						if (li) li.remove();
+						closeMenu();
+					})
+					.catch(err => console.error(err));
+			});
+
+			document.addEventListener('click', function(ev) {
+				if (ev.target.closest('.context-menu')) return;
+				closeMenu();
+			}, true);
+
+			menu.style.left = e.pageX + 'px';
+			menu.style.top = e.pageY + 'px';
+			document.body.appendChild(menu);
+		});
+	}
+
+	// Operations: reindex helper
+	function reindexOperations(operations) {
+		if (!operations) return;
+		const ops = operations.querySelectorAll('.operation');
+		ops.forEach((op, i) => {
+			const num = op.querySelector('.number');
+			if (num) num.textContent = String(i + 1);
+		});
+	}
+
+	// Type toggle for operation content
+	document.querySelectorAll('#files').forEach(files => {
+		files.addEventListener('change', e => {
+			const t = e.target;
+			if (!t.matches('input, select, textarea, button, output[name$="[type]"]')) return;
+			e.preventDefault();
+			const matchType = t.value;
+			const operation = t.closest('.operation');
+			if (!operation) return;
+			operation.querySelectorAll('input, select, textarea, button, output[name$="[content]"]').forEach(field => {
+				const value = field.value;
+				const name = field.getAttribute('name');
+				let newField;
+				if (matchType === 'inline' || matchType === 'regex') {
+					newField = document.createElement('input');
+					newField.type = 'text';
+				} else {
+					newField = document.createElement('textarea');
 				}
+				newField.className = 'form-code';
+				newField.setAttribute('name', name);
+				newField.value = value;
+				field.replaceWith(newField);
+			});
+			operation.querySelectorAll('input, select, textarea, button, output[name$="[find][content]"]').forEach(i => {
+				i.dispatchEvent(new Event('input', { bubbles: true }));
 			});
 		});
+	});
 
-		$('body').on('click', function(e) {
-			$conextmenu = $(e.target).closest('.context-menu');
-			if (!$conextmenu.length) {
-				$contextmenu.remove();
-				$('body').off('click');
+	// Method change
+	document.querySelectorAll('#files').forEach(files => {
+		files.addEventListener('change', e => {
+			const t = e.target;
+			if (!t.matches('input, select, textarea, button, output[name$="[method]"]')) return;
+			e.preventDefault();
+			const method = t.value;
+			const operation = t.closest('.operation');
+			if (!operation) return;
+			const disabled = ['top', 'bottom', 'all'].indexOf(method) !== -1;
+			operation.querySelectorAll('input, select, textarea, button, output[name*="[find]"]').forEach(i => { i.disabled = disabled; });
+		});
+		files.querySelectorAll('input, select, textarea, button, output[name$="[method]"]').forEach(m => {
+			m.dispatchEvent(new Event('change', { bubbles: true }));
+		});
+	});
+
+	// Auto-expand textareas
+	function autoExpandTextarea(ta) {
+		ta.style.height = '';
+		ta.style.height = Math.min(ta.scrollHeight + 10, 250) + 'px';
+	}
+	document.body.addEventListener('input', e => {
+		if (e.target.matches('textarea.form-code')) autoExpandTextarea(e.target);
+	});
+	document.querySelectorAll('textarea.form-code').forEach(autoExpandTextarea);
+
+	// Source loading on file name change
+	document.querySelectorAll('.tab-content').forEach(tabPane => {
+		tabPane.addEventListener('input', e => {
+			if (!e.target.matches('input, select, textarea, button, output[name^="files"][name$="[name]"]')) return;
+			const tabIndex = tabPane.id.replace(/^tab-/, '');
+			const tabName = tabPane.querySelector('input[name$="[name]"]').value;
+			const link = document.querySelector('a[href="#tab-' + tabIndex + '"] .file');
+			if (link) link.textContent = tabName;
+			const grid = e.target.closest('.grid');
+			const filePattern = grid ? grid.querySelector('input, select, textarea, button, output[name^="files"][name$="[name]"]').value : '';
+			const url = '<?php echo document::ilink(__APP__.'/sources', ['pattern' => 'thepattern']); ?>'.replace(/thepattern/, encodeURIComponent(filePattern));
+			fetch(url, { headers: { 'Accept': 'application/json' } })
+				.then(r => r.json())
+				.then(result => {
+					const sourcesBox = tabPane.querySelector('.sources');
+					if (sourcesBox) sourcesBox.innerHTML = '';
+					Object.keys(result || {}).forEach(file => {
+						const div = document.createElement('div');
+						div.className = 'script';
+						div.innerHTML = '<div class="form-code"></div><div class="filename"></div>';
+						div.querySelector('.form-code').textContent = result[file];
+						div.querySelector('.filename').textContent = file;
+						if (sourcesBox) sourcesBox.appendChild(div);
+					});
+					tabPane.querySelectorAll('input, select, textarea, button, output[name$="[find][content]"]').forEach(i => {
+						i.dispatchEvent(new Event('input', { bubbles: true }));
+					});
+				})
+				.catch(err => console.error(err));
+		});
+	});
+	document.querySelectorAll('input, select, textarea, button, output[name^="files"][name$="[name]"]').forEach(i => {
+		i.dispatchEvent(new Event('input', { bubbles: true }));
+	});
+
+	// Add operation
+	document.querySelectorAll('#files').forEach(files => {
+		files.addEventListener('click', e => {
+			const add = e.target.closest('.add');
+			if (!add) return;
+			e.preventDefault();
+			const tabPane = add.closest('.tab-content');
+			if (!tabPane) return;
+			const operations = tabPane.querySelector('.operations');
+			const tabIndex = tabPane.dataset.tabIndex;
+			const findContent = document.querySelectorAll('input, select, textarea, button, output[name$="[find][content]"]').length || 0;
+			const tpl = document.querySelector('#new-operation-template');
+			if (!tpl) return;
+			let output = tpl.innerHTML
+				.replace('current_tab_index', String(tabIndex))
+				.replace(/__index__/g, 'new_' + findContent);
+			operations.insertAdjacentHTML('beforeend', output);
+			reindexOperations(operations);
+		});
+	});
+
+	// Move up/down operation
+	document.querySelectorAll('#files').forEach(files => {
+		files.addEventListener('click', e => {
+			const btn = e.target.closest('.move-up, .move-down');
+			if (!btn) return;
+			e.preventDefault();
+			const row = btn.closest('.operation');
+			const operations = btn.closest('.operations');
+			if (!row || !operations) return;
+			if (btn.classList.contains('move-up') && row.previousElementSibling) {
+				operations.insertBefore(row, row.previousElementSibling);
+			} else if (btn.classList.contains('move-down') && row.nextElementSibling) {
+				operations.insertBefore(row.nextElementSibling, row);
 			}
+			reindexOperations(operations);
 		});
-
-		$contextmenu.css({
-			left: e.pageX,
-			top: e.pageY,
-		}).appendTo('body');
 	});
 
-	// Operations
-
-	let reindex_operations = function($operations) {
-		let index = 1;
-		$operations.find('.operation').each(function(i, $operation){
-			$operation.find('.number').text(index++);
-		});
-	};
-
-	$('#files').on('change', ':input[name$="[type]"]', function(e) {
-		e.preventDefault();
-		let match_type = $(this).val();
-
-		$(this).closest('.operation').find(':input[name$="[content]"]').each(function(i, $field){
-			switch (match_type) {
-
-				case 'inline':
-				case 'regex':
-					var $newfield = $('<input class="form-code" name="'+ $field.attr('name') +'" type="text">').val($field.val());
-					$field.replaceWith($newfield);
-					break;
-
-				default:
-					var $newfield = $('<textarea class="form-code" name="'+ $field.attr('name') +'"></textarea>').val($field.val());
-					$field.replaceWith($newfield);
-					break;
-			}
-		});
-
-		$(this).closest('.operation').find(':input[name$="[find][content]"]').trigger('input');
-	});
-
-	$('#files').on('change', ':input[name$="[method]"]', function(e) {
-		e.preventDefault();
-
-		let method = $(this).val();
-
-		if ($.inArray(method, ['top', 'bottom', 'all']) != -1) {
-			$(this).closest('.operation').find(':input[name*="[find]"]').prop('disabled', true);
-		} else {
-			$(this).closest('.operation').find(':input[name*="[find]"]').prop('disabled', false);
-		}
-	});
-
-	$('#files :input[name$="[method]"]').trigger('change');
-
-	// Auto expand textareas
-	$('body').on('input', 'textarea.form-code', function() {
-		$(this).css('height', '');
-		$(this).css('height', Math.min(this.scrollHeight + 10, 250) + 'px');
-	});
-
-	$('textarea.form-code').trigger('input');
-
-	$('.tab-content').on('input', ':input[name^="files"][name$="[name]"]', function() {
-		let $tab_pane = $(this).closest('.tab-content'),
-			tab_index = $tab_pane.attr('id').replace(/^tab-/, ''),
-			tab_name = $tab_pane.find('input[name$="[name]"]').val();
-
-		$('a[href="#tab-'+ tab_index +'"] .file').text(tab_name);
-
-		let file_pattern = $(this).closest('.grid').find(':input[name^="files"][name$="[name]"]').val(),
-			url = '<?php echo document::ilink(__APP__.'/sources', [
-				'pattern' => 'thepattern',
-			]); ?>'.replace(/thepattern/, file_pattern);
-
-		$.get(url, function(result) {
-			$tab_pane.find('.sources').html('');
-
-			$.each(result, function(file, source_code) {
-
-				var $script = $(
-					'<div class="script">' +
-					'	<div class="form-code"></div>' +
-					'	<div class="filename"></div>' +
-					'</div>'
-				);
-
-				$script.find('.form-code').text(source_code);
-				$script.find('.filename').text(file);
-				$tab_pane.find('.sources').append($script);
+	// Remove operation
+	document.querySelectorAll('#files').forEach(files => {
+		files.addEventListener('click', e => {
+			const btn = e.target.closest('.remove');
+			if (!btn) return;
+			e.preventDefault();
+			if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) return;
+			const operations = btn.closest('.operations');
+			if (!operations) return;
+			const op = btn.closest('.operation');
+			if (op) op.remove();
+			reindexOperations(operations);
+			operations.querySelectorAll('input, select, textarea, button, output[name$="[find][content]"]').forEach(i => {
+				i.dispatchEvent(new Event('input', { bubbles: true }));
 			});
-
-			$tab_pane.find(':input[name$="[find][content]"]').trigger('input');
 		});
-	});
-
-	$(':input[name^="files"][name$="[name]"]').trigger('input');
-
-
-	$('#files').on('click', '.add', function(e) {
-		e.preventDefault();
-
-		let $operations = $(this).closest('.tab-content').find('.operations'),
-			tab_index = $(this).closest('.tab-content').data('tab-index');
-
-		let __index__ = $(':input[name$="[find][content]"]').length || 0;
-		let output = $('#new-operation-template').html()
-			.replace('current_tab_index', tab_index)
-			.replace(/__index__/g, 'new_'+__index__);
-
-		$operations.append(output);
-		reindex_operations($operations);
-	});
-
-	$('#files').on('click', '.move-up, .move-down', function(e) {
-		e.preventDefault();
-
-		let $row = $(this).closest('.operation'),
-			$operations = $(this).closest('.operations');
-
-		if ($(this).is('.move-up') && $row.prevAll().length > 0) {
-			$row.insertBefore($row.prev());
-		} else if ($(this).is('.move-down') && $row.nextAll().length > 0) {
-			$row.insertAfter($row.next());
-		}
-
-		reindex_operations($operations);
-	});
-
-	$('#files').on('click', '.remove', function(e) {
-		e.preventDefault();
-
-		let $operations = $(this).closest('.operations');
-
-		if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) return;
-
-		$(this).closest('.operation').remove();
-		reindex_operations($operations);
-
-		$operations.find(':input[name$="[find][content]"]').trigger('input');
 	});
 
 	// Validate operation
-	$('#files').on('input', ':input[name*="[find]"]', function() {
+	document.querySelectorAll('#files').forEach(files => {
+		files.addEventListener('input', e => {
+			if (!e.target.matches('input, select, textarea, button, output[name*="[find]"]')) return;
+			const tab = e.target.closest('.tab-content');
+			const operation = e.target.closest('.operation');
+			if (!tab || !operation) return;
+			const methodInput = operation.querySelector('input, select, textarea, button, output[name$="[method]"]');
+			const findInput = operation.querySelector('input, select, textarea, button, output[name$="[find][content]"]');
+			const typeInput = operation.querySelector('input, select, textarea, button, output[name$="[type]"]:checked');
+			const indexInput = operation.querySelector('input, select, textarea, button, output[name$="[index]"]');
+			const offsetBeforeInput = operation.querySelector('input, select, textarea, button, output[name$="[offset-before]"]');
+			const offsetAfterInput = operation.querySelector('input, select, textarea, button, output[name$="[offset-after]"]');
+			const onerrorInput = operation.querySelector('input, select, textarea, button, output[name$="[onerror]"]');
+			if (!methodInput || !findInput) return;
+			const method = methodInput.value;
+			let find = findInput.value;
+			const type = typeInput ? typeInput.value : '';
+			const indexes = indexInput ? indexInput.value.split(/\s*,\s*/).filter(Boolean) : [];
+			const offsetBefore = offsetBeforeInput ? offsetBeforeInput.value : '';
+			const offsetAfter = offsetAfterInput ? offsetAfterInput.value : '';
+			const onerror = onerrorInput ? onerrorInput.value : '';
+			let regexFlags = 's';
 
-		let $tab = $(this).closest('.tab-content'),
-			$operation = $(this).closest('.operation'),
-			method = $operation.find(':input[name$="[method]"]').val(),
-			find = $operation.find(':input[name$="[find][content]"]').val(),
-			type = $operation.find(':input[name$="[type]"]:checked').val(),
-			indexes = $operation.find(':input[name$="[index]"]').val().split(/\s*,\s*/).filter(Boolean),
-			offset_before = $operation.find(':input[name$="[offset-before]"]').val(),
-			offset_after = $operation.find(':input[name$="[offset-after]"]').val(),
-			onerror = $operation.find(':input[name$="[onerror]"]').val(),
-			regex_flags = 's';
-
-		try {
-
-			switch (method) {
-
-				case 'top':
-					find = '^';
-					break;
-
-				case 'bottom':
-					find = '$';
-					break;
-
-				case 'all':
-					find = '^.*$';
-					break;
-
-				case 'before':
-				case 'after':
-				case 'replace':
-
-					// Trim
-					find = find.trim();
-
-					// Cook the regex pattern
-					if (type == 'regex') {
-
-						find_operators = 'g' + find.substr(find.lastIndexOf(find.substr(0, 1)) + 1);
-						find = find.substr(1, find.lastIndexOf(find.substr(0, 1)) - 1);
-
-					} else if (type == 'inline') {
-
-						find = find.replace(/[\-\[\]{}()*+?.,\\\^$|#]/g, "\\$&");
-
-					} else {
-
-						// Whitespace
-						find = find.split(/\r\n?|\n/);
-
-						for (let i = 0; i < find.length; i++) {
-							if (find[i] = find[i].trim()) {
-								find[i] = '[ \t]*' + find[i].replace(/[\-\[\]{}()*+?.,\\\^$|#]/g, "\\$&") + '[ \t]*(?:\r\n?|\n|$)';
-							} else if (i != (find.length - 1)) {
-								find[i] = '[ \t]*(?:\r\n?|\n)';
+			try {
+				switch (method) {
+					case 'top': find = '^'; break;
+					case 'bottom': find = '$'; break;
+					case 'all': find = '^.*$'; break;
+					case 'before':
+					case 'after':
+					case 'replace':
+						find = find.trim();
+						if (type === 'regex') {
+							const first = find.substr(0, 1);
+							const lastIdx = find.lastIndexOf(first);
+							find = find.substr(1, lastIdx - 1);
+						} else if (type === 'inline') {
+							find = find.replace(/[\-\[\]{}()*+?.,\\\^$|#]/g, '\\$&');
+						} else {
+							const lines = find.split(/\r\n?|\n/);
+							for (let i = 0; i < lines.length; i++) {
+								if ((lines[i] = lines[i].trim())) {
+									lines[i] = '[ \t]*' + lines[i].replace(/[\-\[\]{}()*+?.,\\\^$|#]/g, '\\$&') + '[ \t]*(?:\\r\\n?|\\n|$)';
+								} else if (i !== (lines.length - 1)) {
+									lines[i] = '[ \t]*(?:\\r\\n?|\\n)';
+								}
 							}
+							find = lines.join('');
+							if (offsetBefore !== '') find = '(?:.*?(?:\\r\\n?|\\n)){' + offsetBefore + '}' + find;
+							if (offsetAfter !== '') find = find + '(?:.*?(?:\\r\\n?|\\n|$)){0,' + offsetAfter + '}';
 						}
-						find = find.join('');
+						regexFlags = 'gm';
+						break;
+					default:
+						throw new Error('Unknown error');
+				}
 
-						// Offset
-						if (offset_before != '') {
-							find = '(?:.*?(?:\r\n?|\n)){'+ offset_before +'}'+ find;
-						}
-
-						if (offset_after != '') {
-							find = find + '(?:.*?(?:\r\n?|\n|$)){0,'+ offset_after +'}';
-						}
+				const scripts = tab.querySelectorAll('.script');
+				for (const s of scripts) {
+					const regex = new RegExp(find, regexFlags);
+					const source = s.querySelector('.form-code').textContent;
+					const matches = (source.match(regex) || []).length;
+					if (!matches) throw new Error('Failed matching content');
+					if (indexes && indexes.length && Math.max.apply(null, indexes.map(Number)) > (matches + 1)) {
+						throw new Error('Failed matching an index');
 					}
-
-					regex_flags = 'gm';
-
-					break;
-
-				default:
-					throw new Error('Unknown error');
-			}
-
-			$.each($tab.find('.script'), function() {
-
-				let regex = new RegExp(find, regex_flags),
-					source = $(this).find('.form-code').text(),
-					matches = (source.match(regex) || []).length;
-
-				if (!matches) {
-					throw new Error('Failed matching content');
 				}
 
-				if (indexes && Math.max(indexes) > (matches + 1)) {
-					throw new Error('Failed matching an index');
+				operation.querySelectorAll('input, select, textarea, button, output[name$="[find][content]"]').forEach(i => {
+					i.removeAttribute('title');
+					i.classList.remove('warning');
+				});
+			} catch (err) {
+				if (onerror !== 'ignore') {
+					operation.querySelectorAll('input, select, textarea, button, output[name$="[find][content]"]').forEach(i => {
+						i.setAttribute('title', err.message);
+						i.classList.add('warning');
+					});
 				}
-			});
-
-			$operation.find(':input[name$="[find][content]"]').removeAttr('title').removeClass('warning');
-
-		} catch (err) {
-			if (onerror != 'ignore') {
-				$operation.find(':input[name$="[find][content]"]').attr('title', err.message).addClass('warning');
 			}
-		}
 
-		if ($tab.find(':input.warning').length) {
-			$('.nav-link[href="#'+ $tab.attr('id') +'"]').addClass('warning');
-		} else {
-			$('.nav-link[href="#'+ $tab.attr('id') +'"]').removeClass('warning');
-		}
+			const navLink = document.querySelector('.nav-link[href="#' + tab.id + '"]');
+			if (navLink) {
+				if (tab.querySelectorAll('input, select, textarea, button, output.warning').length) navLink.classList.add('warning');
+				else navLink.classList.remove('warning');
+			}
+		});
 	});
 
 	// Aliases
-	$('button[name="add_alias"]').on('click', function() {
+	const addAliasBtn = document.querySelector('button[name="add_alias"]');
+	if (addAliasBtn) {
+		addAliasBtn.addEventListener('click', function() {
+			let idx = 0;
+			while (document.querySelector('input, select, textarea, button, output[name^="aliases[new_'+idx+']"]')) idx++;
+			const tpl = [
+				'<fieldset class="alias">',
+				'	<div class="grid">',
+				'		<div class="col-md-4">',
+				'			<label class="form-group">',
+				'				<div class="form-label"><?php echo f::escape_js(t('title_key', 'Key')); ?></div>',
+				'				<div class="input-group">',
+				'					<span class="input-group-text" style="font-family: monospace;">{alias:</span>',
+				'					<?php echo f::escape_js(f::form_input_text('aliases[__index__][key]', '', ['required' => ''])); ?>',
+				'					<span class="input-group-text" style="font-family: monospace;">}</span>',
+				'				</div>',
+				'			</label>',
+				'		</div>',
+				'',
+				'		<div class="col-md-6">',
+				'			<label class="form-group">',
+				'				<div class="form-label"><?php echo f::escape_js(t('title_value', 'Value')); ?></div>',
+				'				<?php echo f::escape_js(f::form_input_text('aliases[__index__][value]', '', ['required' => ''])); ?>',
+				'			</label>',
+				'		</div>',
+				'',
+				'		<div class="col-md-2" style="align-self: center;">',
+				'		 <?php echo f::form_button('aliases[__index__][move_up]', f::draw_fonticon('move-up'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_move_up', 'Move Up'))]); ?>',
+				'		 <?php echo f::form_button('aliases[__index__][move_down]', f::draw_fonticon('move-down'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_move_down', 'Move Down'))]); ?>',
+				'		 <?php echo f::form_button('aliases[__index__][remove]', f::draw_fonticon('remove'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_remove', 'Remove'))]); ?>',
+				'		</div>',
+				'	</div>',
+				'</fieldset>'
+			].join('\n').replace(/__index__/g, 'new_' + idx);
+			const container = document.querySelector('.aliases');
+			if (container) container.insertAdjacentHTML('beforeend', tpl);
+		});
+	}
 
-		let __index__ = 0;
-		while ($(':input[name^="aliases[new_'+__index__+']"]').length) __index__++;
-
-		let $output = $([
-			'<fieldset class="alias">',
-			'	<div class="grid">',
-			'		<div class="col-md-4">',
-			'			<label class="form-group">',
-			'				<div class="form-label"><?php echo t('title_key', 'Key'); ?></div>',
-			'				<div class="input-group">',
-			'					<span class="input-group-text" style="font-family: monospace;">{alias:</span>',
-			'					<?php echo f::form_input_text('aliases[__index__][key]', '', ['required' => '']); ?>',
-			'					<span class="input-group-text" style="font-family: monospace;">}</span>',
-			'				</div>',
-			'			</label>',
-			'		</div>',
-			'',
-			'		<div class="col-md-6">',
-			'			<label class="form-group">',
-			'				<div class="form-label"><?php echo f::escape_js(t('title_value', 'Value')); ?></div>',
-			'				<?php echo f::escape_js(f::form_input_text('aliases[__index__][value]', '', ['required' => ''])); ?>',
-			'			</label>',
-			'		</div>',
-			'',
-			'		<div class="col-md-2" style="align-self: center;">',
-			'		 <?php echo f::form_button('aliases[__index__][move_up]', f::draw_fonticon('move-up'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_move_up', 'Move Up'))]); ?>',
-			'		 <?php echo f::form_button('aliases[__index__][move_down]', f::draw_fonticon('move-down'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_move_down', 'Move Down'))]); ?>',
-			'		 <?php echo f::form_button('aliases[__index__][remove]', f::draw_fonticon('remove'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_remove', 'Remove'))]); ?>',
-			'		</div>',
-			'	</div>',
-			'</fieldset>'
-		].join('\n')
-			.replace(/__index__/g, 'new_' + __index__)
-		);
-
-		$('.aliases').append($output);
-	});
-
-	$('#aliases').on('click', 'button[name$="[move_up]"], button[name$="[move_down]"]', function(e) {
-		e.preventDefault();
-
-		let $row = $(this).closest('.alias');
-
-		if ($(this).is('button[name$="[move_up]"]') && $row.prevAll().length > 0) {
-			$row.insertBefore($row.prev());
-		} else if ($(this).is('button[name$="[move_down]"]') && $row.nextAll().length > 0) {
-			$row.insertAfter($row.next());
-		}
-	});
-
-	$('#aliases').on('click', 'button[name$="[remove]"]', function(e) {
-		e.preventDefault();
-
-		if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) return;
-		$(this).closest('.alias').remove();
+	document.querySelectorAll('#aliases').forEach(aliases => {
+		aliases.addEventListener('click', e => {
+			const btn = e.target.closest('button[name$="[move_up]"], button[name$="[move_down]"]');
+			if (!btn) return;
+			e.preventDefault();
+			const row = btn.closest('.alias');
+			if (!row) return;
+			if (btn.matches('button[name$="[move_up]"]') && row.previousElementSibling) {
+				row.parentNode.insertBefore(row, row.previousElementSibling);
+			} else if (btn.matches('button[name$="[move_down]"]') && row.nextElementSibling) {
+				row.parentNode.insertBefore(row.nextElementSibling, row);
+			}
+		});
+		aliases.addEventListener('click', e => {
+			const btn = e.target.closest('button[name$="[remove]"]');
+			if (!btn) return;
+			e.preventDefault();
+			if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) return;
+			const row = btn.closest('.alias');
+			if (row) row.remove();
+		});
 	});
 
 	// Settings
-	$('button[name="add_setting"]').on('click', function() {
+	const addSettingBtn = document.querySelector('button[name="add_setting"]');
+	if (addSettingBtn) {
+		addSettingBtn.addEventListener('click', function() {
+			let idx = 0;
+			while (document.querySelector('input, select, textarea, button, output[name^="settings[new_'+idx+']"]')) idx++;
+			const tpl = [
+				'<fieldset class="setting">',
+				'	<div class="grid">',
+				'		<div class="col-md-4">',
+				'			<label class="form-group">',
+				'				<div class="form-label"><?php echo f::escape_js(t('title_key', 'Key')); ?></div>',
+				'				<div class="input-group">',
+				'					<span class="input-group-text" style="font-family: monospace;">{setting:</span>',
+				'					<?php echo f::escape_js(f::form_input_text('settings[__index__][key]', '', ['required' => ''])); ?>',
+				'					<span class="input-group-text" style="font-family: monospace;">}</span>',
+				'				</div>',
+				'			</label>',
+				'		</div>',
+				'		<div class="col-md-6">',
+				'			<label class="form-group">',
+				'				<div class="form-label"><?php echo f::escape_js(t('title_title', 'Title')); ?></div>',
+				'				<?php echo f::escape_js(f::form_input_text('settings[__index__][title]', '', ['required' => ''])); ?>',
+				'			</label>',
+				'		</div>',
+				'		<div class="col-md-2 text-center" style="align-self: center;">',
+				'			<?php echo f::form_button('settings[__index__][move_up]', f::draw_fonticon('move-up'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_move_up', 'Move Up'))]); ?>',
+				'			<?php echo f::form_button('settings[__index__][move_down]', f::draw_fonticon('move-down'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_move_down', 'Move Down'))]); ?>',
+				'			<?php echo f::form_button('settings[__index__][remove]', f::draw_fonticon('remove'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_remove', 'Remove'))]); ?>',
+				'		</div>',
+				'	</div>',
+				'	<label class="form-group">',
+				'		<div class="form-label"><?php echo f::escape_js(t('title_description', 'Description')); ?></div>',
+				'		<?php echo f::escape_js(f::form_input_text('settings[__index__][description]', '', ['required' => ''])); ?>',
+				'	</label>',
+				'	<div class="grid">',
+				'		<div class="col-md-6">',
+				'			<label class="form-group">',
+				'				<div class="form-label"><?php echo f::escape_js(t('title_function', 'Function')); ?></div>',
+				'				<?php echo f::escape_js(f::form_input_text('settings[__index__][function]', '', ['required' => ''])); ?>',
+				'			</label>',
+				'		</div>',
+				'		<div class="col-md-6">',
+				'			<label class="form-group">',
+				'				<div class="form-label"><?php echo f::escape_js(t('title_default_value', 'Default Value')); ?></div>',
+				'				<?php echo f::escape_js(f::form_input_text('settings[__index__][default_value]', '')); ?>',
+				'			</label>',
+				'		</div>',
+				'	</div>',
+				'</fieldset>'
+			].join('\n').replace(/__index__/g, 'new_' + idx);
+			const container = document.querySelector('#settings');
+			if (container) container.insertAdjacentHTML('beforeend', tpl);
+		});
+	}
 
-			let __index__ = 0;
-			while ($(':input[name^="settings[new_'+__index__+']"]').length) __index__++;
-
-		let $output = $([
-			'<fieldset class="setting">',
-			'',
-			'	<div class="grid">',
-			'		<div class="col-md-4">',
-			'			<label class="form-group">',
-			'				<div class="form-label"><?php echo t('title_key', 'Key'); ?></div>',
-			'				<div class="input-group">',
-			'					<span class="input-group-text" style="font-family: monospace;">{setting:</span>',
-			'					<?php echo f::form_input_text('settings[__index__][key]', '', ['required' => '']); ?>',
-			'					<span class="input-group-text" style="font-family: monospace;">}</span>',
-			'				</div>',
-			'			</label>',
-			'		</div>',
-			'',
-			'		<div class="col-md-6">',
-			'			<label class="form-group">',
-			'				<div class="form-label"><?php echo f::escape_js(t('title_title', 'Title')); ?></div>',
-			'				<?php echo f::escape_js(f::form_input_text('settings[new_setting_index][title]', '', ['required' => ''])); ?>',
-			'			</label>',
-			'		</div>',
-			'',
-			'		<div class="col-md-2 text-center" style="align-self: center;">',
-			'			<?php echo f::form_button('settings[__index__][move_up]', f::draw_fonticon('move-up'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_move_up', 'Move Up'))]); ?>',
-			'			<?php echo f::form_button('settings[__index__][move_down]', f::draw_fonticon('move-down'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_move_down', 'Move Down'))]); ?>',
-			'			<?php echo f::form_button('settings[__index__][remove]', f::draw_fonticon('remove'), 'button', ['class' => 'btn btn-default btn-sm', 'title' => f::escape_attr(t('title_remove', 'Remove'))]); ?>',
-			'		</div>',
-			'	</div>',
-			'',
-			'	<label class="form-group">',
-			'		<div class="form-label"><?php echo f::escape_js(t('title_description', 'Description')); ?></div>',
-			'		<?php echo f::escape_js(f::form_input_text('settings[__index__][description]', '', ['required' => ''])); ?>',
-			'	</label>',
-			'',
-			'	<div class="grid">',
-			'		<div class="col-md-6">',
-			'			<label class="form-group">',
-			'				<div class="form-label"><?php echo f::escape_js(t('title_function', 'Function')); ?></div>',
-			'				<?php echo f::escape_js(f::form_input_text('settings[__index__][function]', '', ['required' => ''])); ?>',
-			'			</label>',
-			'		</div>',
-			'',
-			'		<div class="col-md-6">',
-			'			<label class="form-group">',
-			'				<div class="form-label"><?php echo f::escape_js(t('title_default_value', 'Default Value')); ?></div>',
-			'				<?php echo f::escape_js(f::form_input_text('settings[__index__][default_value]', '')); ?>',
-			'			</label>',
-			'		</div>',
-			'	</div>',
-			'',
-			'</fieldset>'
-		].join('\n')
-			.replace(/__index__/g, 'new_' + __index__)
-		);
-
-		$('#settings').append($output);
+	document.querySelectorAll('#settings').forEach(settings => {
+		settings.addEventListener('click', e => {
+			const btn = e.target.closest('button[name$="[move_up]"], button[name$="[move_down]"]');
+			if (!btn) return;
+			e.preventDefault();
+			const row = btn.closest('.setting');
+			if (!row) return;
+			if (btn.matches('button[name$="[move_up]"]') && row.previousElementSibling) {
+				row.parentNode.insertBefore(row, row.previousElementSibling);
+			} else if (btn.matches('button[name$="[move_down]"]') && row.nextElementSibling) {
+				row.parentNode.insertBefore(row.nextElementSibling, row);
+			}
+		});
+		settings.addEventListener('click', e => {
+			const btn = e.target.closest('button[name$="[remove]"]');
+			if (!btn) return;
+			e.preventDefault();
+			if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) return;
+			const row = btn.closest('.setting');
+			if (row) row.remove();
+		});
 	});
 
-	$('#settings').on('click', 'button[name$="[move_up]"], button[name$="[move_down]"]', function(e) {
-		e.preventDefault();
+	// Upgrade patches
+	const addPatchBtn = document.querySelector('button[name="add_patch"]');
+	if (addPatchBtn) {
+		addPatchBtn.addEventListener('click', function() {
+			let idx = 0;
+			while (document.querySelector('input, select, textarea, button, output[name^="upgrades[new_'+idx+']"]')) idx++;
+			const tpl = [
+				'<fieldset class="upgrade">',
+				'	<label class="form-group" style="max-width: 250px;">',
+				'		<div class="form-label"><?php echo f::escape_js(t('title_version', 'Version')); ?></div>',
+				'		<?php echo f::escape_js(f::form_input_text('upgrades[__index__][version]', '')); ?>',
+				'	</label>',
+				'	<label class="form-group">',
+				'		<div class="form-label"><?php echo f::escape_js(t('title_script', 'Script')); ?></div>',
+				'		<?php echo f::escape_js(f::form_input_code('upgrades[__index__][script]', '', ['style' => 'height: 200px;'])); ?>',
+				'	</label>',
+				'</fieldset>'
+			].join('\n').replace(/__index__/g, 'new_' + idx);
+			const container = document.querySelector('.upgrades');
+			if (container) container.insertAdjacentHTML('beforeend', tpl);
+		});
+	}
 
-		let $row = $(this).closest('.setting');
-
-		if ($(this).is('button[name$="[move_up]"]') && $row.prevAll().length > 0) {
-			$row.insertBefore($row.prev());
-		} else if ($(this).is('button[name$="[move_down]"]') && $row.nextAll().length > 0) {
-			$row.insertAfter($row.next());
-		}
+	// Delete confirm via litebox
+	document.querySelectorAll('.card-action button[name="delete"]').forEach(btn => {
+		btn.addEventListener('click', e => {
+			e.preventDefault();
+			if (window.Litebox) Litebox.open('#modal-uninstall');
+		});
 	});
 
-	$('#settings').on('click', 'button[name$="[remove]"]', function(e) {
-		e.preventDefault();
-
-		if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) return;
-		$(this).closest('.setting').remove();
+	// Litebox cancel button
+	document.body.addEventListener('click', e => {
+		const cancel = e.target.closest('.litebox button[name="cancel"]');
+		if (!cancel) return;
+		if (window.Litebox) Litebox.close();
 	});
-
-	// Upgrade Patches
-	$('button[name="add_patch"]').on('click', function() {
-
-			let __index__ = 0;
-			while ($(':input[name^="upgrades[new_'+__index__+']"]').length) __index__++;
-
-		let $output = $([
-			'<fieldset class="upgrade">',
-			'	<label class="form-group" style="max-width: 250px;">',
-			'		<div class="form-label"><?php echo f::escape_js(t('title_version', 'Version')); ?></div>',
-			'		<?php echo f::escape_js(f::form_input_text('upgrades[__index__][version]', '')); ?>',
-			'	</label>',
-			'',
-			'	<label class="form-group">',
-			'		<div class="form-label"><?php echo f::escape_js(t('title_script', 'Script')); ?></div>',
-			'		<?php echo f::escape_js(f::form_input_code('upgrades[__index__][script]', '', ['style' => 'height: 200px;'])); ?>',
-			'	</label>',
-			'</fieldset>'
-		].join('\n')
-			.replace(/__index__/g, 'new_' + __index__)
-		);
-
-		$('.upgrades').append($output);
-	});
-
-	$('.card-action button[name="delete"]').on('click', function(e) {
-		e.preventDefault();
-		$.litebox('#modal-uninstall');
-	});
-
-	$('body').on('click', '.litebox button[name="cancel"]', function(e) {
-		$.litebox.close();
-	});
+})();
 </script>

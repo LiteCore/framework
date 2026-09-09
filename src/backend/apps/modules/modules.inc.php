@@ -199,11 +199,20 @@
 </div>
 
 <script>
-	$('#cron-example').on('click', function() {
-		prompt("<?php echo t('title_cron_job_configuration', 'Cron Job Configuration'); ?>", "*/5 * * * * php <?php echo f::escape_js(FS_DIR_APP); ?>index.php push_jobs &>/dev/null");
-	});
-
-	$('.data-table :checkbox').on('change', function() {
-		$('#actions').prop('disabled', !$('.data-table :checked').length);
-	}).first().trigger('change');
+	(function() {
+		const cron = document.getElementById('cron-example');
+		if (cron) {
+			cron.addEventListener('click', () => {
+				prompt("<?php echo t('title_cron_job_configuration', 'Cron Job Configuration'); ?>", "*/5 * * * * php <?php echo f::escape_js(FS_DIR_APP); ?>index.php push_jobs &>/dev/null");
+			});
+		}
+		document.querySelectorAll('.data-table input[type="checkbox"]').forEach(checkbox => {
+			checkbox.addEventListener('change', () => {
+				const actions = document.getElementById('actions');
+				if (!actions) return;
+				actions.disabled = !document.querySelectorAll('.data-table :checked').length;
+			});
+			checkbox.dispatchEvent(new Event('change'));
+		});
+	})();
 </script>

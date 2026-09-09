@@ -130,6 +130,10 @@
 </ul>
 
 <script>
-	$('label:has(input[name="dark_mode"][value="0"])').attr('title', '<?php echo f::escape_js(t('title_light_mode', 'Light Mode')); ?>');
-	$('label:has(input[name="dark_mode"][value="1"])').attr('title', '<?php echo f::escape_js(t('title_dark_mode', 'Dark Mode')); ?>');
+	(function() {
+		const lightLabel = document.querySelector('label:has(input[name="dark_mode"][value="0"])');
+		if (lightLabel) lightLabel.setAttribute('title', '<?php echo f::escape_js(t('title_light_mode', 'Light Mode')); ?>');
+		const darkLabel = document.querySelector('label:has(input[name="dark_mode"][value="1"])');
+		if (darkLabel) darkLabel.setAttribute('title', '<?php echo f::escape_js(t('title_dark_mode', 'Dark Mode')); ?>');
+	})();
 </script>

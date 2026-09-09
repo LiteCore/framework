@@ -544,36 +544,41 @@
 <script>
 	<?php if (!empty($machine['cpu_usage']) || !empty($machine['memory_usage'])) { ?>
 	setInterval(function() {
-		$.ajax({
-			cache: false,
-			dataType: 'html',
-			success: function(result) {
-				var $cpu_usage = $('meter.cpu-usage', result);
-				var $memory_usage = $('meter.memory-usage', result);
-				$('meter.cpu-usage').replaceWith($cpu_usage)
-				$('meter.memory-usage').replaceWith($memory_usage)
-			},
-		});
+		fetch(window.location.href, { cache: 'no-store' })
+			.then(r => r.text())
+			.then(result => {
+				const parser = new DOMParser();
+				const doc = parser.parseFromString(result, 'text/html');
+				const cpu = doc.querySelector('meter.cpu-usage');
+				const mem = doc.querySelector('meter.memory-usage');
+				const currentCpu = document.querySelector('meter.cpu-usage');
+				const currentMem = document.querySelector('meter.memory-usage');
+				if (cpu && currentCpu) currentCpu.replaceWith(cpu);
+				if (mem && currentMem) currentMem.replaceWith(mem);
+			})
+			.catch(() => { /* network blip, keep last good state */ });
 	}, 3000);
 	<?php } ?>
 
 	// Filter
-	$('input[name="filter"]').on('input', function() {
-		var filter = $(this).val().toLowerCase();
-		$('#php-config tbody tr').each(function() {
-			if ($(this).text().toLowerCase().indexOf(filter) !== -1) {
-				$(this).show();
-			} else {
-				$(this).hide();
-			}
+	document.addEventListener('input', function(e) {
+		if (!e.target.matches('input[name="filter"]')) return;
+		const filter = e.target.value.toLowerCase();
+		document.querySelectorAll('#php-config tbody tr').forEach(row => {
+			row.style.display = row.textContent.toLowerCase().indexOf(filter) !== -1 ? '' : 'none';
 		});
 	});
 
 	// Checkbox toggle
-	$('#tab-errors .data-table :checkbox').on('change', function() {
-		$('#tab-errors #actions').prop('disabled', !$('#tab-errors .data-table :checked').length);
-	});
-
-	// Initial state
-	$('#tab-errors #actions').prop('disabled', !$('#tab-errors .data-table :checked').length);
+	const errorsTab = document.getElementById('tab-errors');
+	if (errorsTab) {
+		const actions = errorsTab.querySelector('#actions');
+		errorsTab.querySelectorAll('.data-table input[type="checkbox"]').forEach(checkbox => {
+			checkbox.addEventListener('change', function() {
+				if (!actions) return;
+				actions.disabled = !errorsTab.querySelectorAll('.data-table :checked').length;
+			});
+			checkbox.dispatchEvent(new Event('change'));
+		});
+	}
 </script>

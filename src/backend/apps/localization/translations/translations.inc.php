@@ -363,169 +363,205 @@
 </div>
 
 <script>
-	$('form[name="filter_form"]').on('input', ':input', function() {
-		$('#tokens').html('');
+	(function() {
+		const filterForm = document.querySelector('form[name="filter_form"]');
+		const tokensBox = document.getElementById('tokens');
+		if (filterForm) {
 
-		$.each($('form[name="filter_form"] input[type="checkbox"]:checked, form[name="filter_form"] input[type="radio"]:checked'), function(i, $el) {
-			$el = $(this);
-			if (!$el.val()) return;
+			filterForm.addEventListener('input', function() {
+				if (!tokensBox) return;
+				tokensBox.innerHTML = '';
+				const checked = filterForm.querySelectorAll('input[type="checkbox"]:checked, input[type="radio"]:checked');
+				checked.forEach(el => {
+					if (!el.value) return;
+					const token = document.createElement('span');
+					token.className = 'token';
+					token.setAttribute('data-name', el.name);
+					token.setAttribute('data-value', el.value);
+					const title = el.parentElement ? el.parentElement.querySelector('.title') : null;
+					token.appendChild(document.createTextNode(title ? title.textContent : el.value));
+					const remove = document.createElement('a');
+					remove.href = '#';
+					remove.className = 'remove';
+					remove.textContent = '\u00d7';
+					token.appendChild(remove);
+					tokensBox.appendChild(token);
+				});
+			});
+			filterForm.dispatchEvent(new Event('input', { bubbles: true }));
+			filterForm.addEventListener('change', function(e) {
+				if (e.target.matches('input, select, textarea, button, output')) {
+					filterForm.submit();
+				}
+			});
 
-			var $token = $('<span class="token"></span>');
+			if (tokensBox) {
+				tokensBox.addEventListener('click', function(e) {
+					const remove = e.target.closest('.remove');
+					if (!remove) return;
+					e.preventDefault();
+					const token = remove.closest('.token');
+					if (!token) return;
+					const name = token.getAttribute('data-name');
+					const value = token.getAttribute('data-value');
+					const target = filterForm.querySelectorAll('input, select, textarea, button, output[name="' + name + '"]')[0];
+					if (!target) return;
+					switch (target.type) {
+						case 'radio':
+						case 'checkbox': {
+							filterForm.querySelectorAll('input, select, textarea, button, output[name="' + name + '"][value="' + value + '"]').forEach(checkbox => {
+								checkbox.checked = false;
+								checkbox.dispatchEvent(new Event('input', { bubbles: true }));
+							});
+							break;
+						}
+						case 'text':
+						case 'search':
+							target.value = '';
+							target.dispatchEvent(new Event('input', { bubbles: true }));
+							break;
+					}
+					filterForm.submit();
+				});
+			}
+		}
 
-			$token.attr('data-name', $el.attr('name'))
-				.attr('data-value', $el.val())
-				.text($el.next('.title').text())
-				.append('<a href="#" class="remove">×</a></span>');
-
-			$('#tokens').append($token);
+		// Auto-resize translation textareas
+		document.querySelectorAll('textarea[name^="translations"]').forEach(ta => {
+			ta.addEventListener('input', function() {
+				ta.style.height = 'auto';
+				ta.style.height = ta.scrollHeight + 'px';
+			});
+			ta.style.height = 'auto';
+			ta.style.height = ta.scrollHeight + 'px';
 		});
-	});
 
-	$('form[name="filter_form"]').on('change', ':input', function() {
-		$('form[name="filter_form"]').submit();
-	});
-
-	$('form[name="filter_form"] :input').first().trigger('input');
-
-	$('#tokens').on('click', '.remove', function(e) {
-
-		e.preventDefault();
-		var $token = $(this).closest('.token');
-
-		switch ($(':input[name="'+ $token.data('name') +'"]').attr('type')) {
-
-			case 'radio':
-			case 'checkbox':
-				$(':input[name="'+ $token.data('name') +'"][value="'+ $token.data('value') +'"]').prop('checked', false).trigger('input');
-				break;
-
-			case 'text':
-			case 'search':
-				$(':input[name="'+ $token.data('name') +'"]').val('').trigger('input');
-				break;
-		}
-
-		$('form[name="filter_form"]').submit();
-	});
-
-	$('textarea[name^="translations"]').on('input', function() {
-		$(this).height('auto').height($(this).prop('scrollHeight') + 'px');
-	}).trigger('input');
-
-	$('button[name="translate"]').on('click', function(e){
-		e.preventDefault();
-
-		if (!$('textarea[name$="[en]"]').length) {
-			alert('Need english source for translating');
-			return;
-		}
-
-		var translationsQueue = [];
-
-		$('textarea[name~="translations\[\d+\]\[text_[a-z]{2}\]"]').each(function(){
-			if ($(this).val() == '') {
-
-				let $textarea = $(this),
-					language_code = $textarea.attr('name').match(/text_([a-z]{2})/)[1];
-					text = $textarea.closest('tr').find('textarea[name$="[en]"]').val();
-
-				if (translationsQueue[language_code] === undefined) {
-					translationsQueue[language_code] = [];
+		// Translate missing
+		const translateBtn = document.querySelector('button[name="translate"]');
+		if (translateBtn) {
+			translateBtn.addEventListener('click', function(e) {
+				e.preventDefault();
+				const enSources = document.querySelectorAll('textarea[name$="[en]"]');
+				if (!enSources.length) {
+					alert('Need english source for translating');
+					return;
 				}
 
-				translationsQueue[language_code].push(text);
-			}
-		});
+				const queue = {};
+				document.querySelectorAll('textarea').forEach(ta => {
+					const m = ta.name && ta.name.match(/^translations\[\d+\]\[text_([a-z]{2})\]$/);
+					if (!m) return;
+					if (ta.value !== '') return;
+					const language_code = m[1];
+					const tr = ta.closest('tr');
+					const enTextarea = tr ? tr.querySelector('textarea[name$="[en]"]') : null;
+					const text = enTextarea ? enTextarea.value : '';
+					if (!queue[language_code]) queue[language_code] = [];
+					queue[language_code].push(text);
+				});
 
-		if (translationsQueue.length == 0) {
-			alert('Nothing to translate');
-			return;
+				if (!Object.keys(queue).length) {
+					alert('Nothing to translate');
+					return;
+				}
+
+				const endpoint = '<?php echo document::href_ilink(__APP__.'translate.json'); ?>';
+				Object.keys(queue).forEach(language_code => {
+					const texts = queue[language_code];
+					document.querySelectorAll('textarea[name^="translations["][name$="[text_' + language_code + ']"]').forEach(ta => {
+						ta.style.border = '1px dashed #f00';
+					});
+					fetch(endpoint, {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ from: 'en', to: language_code, text: texts }),
+					}).then(r => r.json()).then(result => {
+						if (result && result.error) {
+							console.log(result.error);
+							return;
+						}
+						const data = result && (result.data || result) || [];
+						document.querySelectorAll('textarea[name^="translations["][name$="[text_' + language_code + ']"]').forEach((ta, i) => {
+							if (typeof data[i] !== 'undefined') {
+								ta.value = data[i];
+								ta.dispatchEvent(new Event('input', { bubbles: true }));
+								ta.style.border = '1px solid #f00';
+							}
+						});
+					}).catch(err => console.log(err && err.message));
+				});
+			});
 		}
 
-		$.each(translationsQueue, function(language_code, texts){
-			$.ajax({
-				url: '<?php echo document::href_ilink(__APP__.'translate.json'); ?>',
-				type: 'post',
-				dataType: 'json',
-				data: {
-					from: 'en',
-					to: language_code,
-					text: texts,
-				},
-				beforeSend: function(){
-					$('textarea[name^="translations\[\d+\]\[text_' + language_code + '\]"]').css('border', '1px dashed #f00');
-				},
-				success: function(result){
+		// Table row toggle
+		const tableCheckboxes = document.querySelectorAll('.data-table input[type="checkbox"]');
+		const actionsFieldset = document.getElementById('actions');
+		tableCheckboxes.forEach(checkbox => {
+			checkbox.addEventListener('change', function() {
+				if (!actionsFieldset) return;
+				actionsFieldset.disabled = !document.querySelectorAll('.data-table :checked').length;
+			});
+			checkbox.dispatchEvent(new Event('change'));
+		});
 
-					if (result.error) {
-						console.log(result.error);
+		// Translator Tool — build source field when language changes
+		const translatorTool = document.getElementById('translator-tool');
+		if (translatorTool) {
+			const selects = translatorTool.querySelectorAll('select');
+			selects.forEach(sel => sel.addEventListener('change', function() {
+				const fromSel = translatorTool.querySelector('select[name="from_language_code"]');
+				const toSel = translatorTool.querySelector('select[name="to_language_code"]');
+				if (!fromSel || !toSel) return;
+				const from_code = fromSel.value;
+				const to_code = toSel.value;
+				if (!from_code || !to_code) return;
+				const rows = [];
+				document.querySelectorAll('input, select, textarea, button, output[name^="translations"][name$="[text_' + from_code + ']"]').forEach((el, i) => {
+					const source = el.value;
+					const tr = el.closest('tr');
+					const targetEl = tr ? tr.querySelector('input, select, textarea, button, output[name^="translations"][name$="[text_' + to_code + ']"]') : null;
+					const translation = targetEl ? targetEl.value : '';
+					if (source && !translation) {
+						rows.push('[' + i + '] = ' + source);
+					}
+				});
+				const sourceField = translatorTool.querySelector('input, select, textarea, button, output[name="source"]');
+				if (sourceField) {
+					sourceField.value = rows.join('\n');
+					sourceField.select();
+				}
+			}));
+
+			const sourceField = translatorTool.querySelector('input, select, textarea, button, output[name="source"]');
+			if (sourceField) {
+				sourceField.addEventListener('focus', function() { sourceField.select(); });
+			}
+
+			const prefillBtn = translatorTool.querySelector('button[name="prefill_fields"]');
+			if (prefillBtn) {
+				prefillBtn.addEventListener('click', function() {
+					const toSel = translatorTool.querySelector('select[name="to_language_code"]');
+					if (!toSel || !toSel.value) {
+						alert('You must specify which language you are translating');
 						return;
 					}
-
-					$('textarea[name^="translations\[\d+\]\[text_' + language_code + '\]"]').each(function(i){
-						$(this).val(data[i]).trigger('input').css('border', '1px solid #f00;');
+					const resultField = translatorTool.querySelector('input, select, textarea, button, output[name="result"]');
+					const text = (resultField ? resultField.value : '').trim();
+					const chunks = text.split(/\n(?=\[\d+\])/);
+					chunks.forEach(chunk => {
+						const m = chunk.trim().match(/^\[(\d+)\] = (.*)$/);
+						if (!m) return;
+						const idx = m[1];
+						const translation = m[2].trim();
+						const targets = document.querySelectorAll('input, select, textarea, button, output[name$="[text_' + toSel.value + ']"]');
+						if (targets[idx]) {
+							targets[idx].value = translation;
+							targets[idx].style.border = '1px solid #f00';
+						}
 					});
-				},
-				error: function(jqXHR, textStatus, errorThrown){
-					console.log(textStatus, errorThrown);
-				},
-			});
-		});
-	});
-
-	// Translator Tool
-
-	$('.data-table :checkbox').on('change', function() {
-		$('#actions').prop('disabled', !$('.data-table :checked').length);
-	}).first().trigger('change');
-
-	$('#translator-tool select').on('change', function(e) {
-
-		var $modal = $(this).closest('.litebox'),
-			from_language_code = $modal.find('select[name="from_language_code"]').val(),
-			to_language_code = $modal.find('select[name="to_language_code"]').val(),
-			translations = [];
-
-		if (!from_language_code || !to_language_code) return;
-
-		$.each($(':input[name^="translations"][name$="[text_'+ from_language_code +']"]'), function(i) {
-			var source = $(this).val(),
-				translation = $(this).closest('tr').find(':input[name^="translations"][name$="[text_'+ to_language_code +']"]').val();
-
-			if (source && !translation) {
-				translations.push('['+ i +'] = ' + source);
+					if (window.Litebox) window.Litebox.close();
+				});
 			}
-		});
-
-		translations = translations.join('\n');
-
-		$modal.find(':input[name="source"]').val(translations).select();
-	});
-
-	$('#translator-tool :input[name="source"]').on('focus', function(e) {
-		$(this).select();
-	});
-
-	$('#translator-tool button[name="prefill_fields"]').on('click', function() {
-		var $modal = $(this).closest('.litebox'),
-			 translated = $modal.find(':input[name="result"]').val().trim();
-
-		translated = translated.split(/\n(?=\[\d+\])/);
-
-		if ($modal.find('select[name="to_language_code"]').val() == '') {
-			alert('You must specify which language you are translating');
-			return false;
 		}
-
-		$.each(translated, function(i) {
-
-			var matches = translated[i].trim().match(/^\[(\d+)\] = (.*)$/),
-				index = matches[1],
-				translation = matches[2].trim();
-
-			$(':input[name$="[text_'+ $modal.find('select[name="to_language_code"]').val() +']"]:eq('+ index +')').val(translation).css('border', '1px solid #f00');
-		});
-
-		$.litebox.close();
-	});
+	})();
 </script>

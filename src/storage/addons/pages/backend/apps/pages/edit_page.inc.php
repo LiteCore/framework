@@ -137,9 +137,17 @@
 </div>
 
 <script>
-	$('input[name^="title"]').on('input', function(e){
-		let language_code = $(this).attr('name').match(/\[(.*)\]$/)[1];
-		$('.tabs a[href="#'+language_code+'"]').css('opacity', $(this).val() ? 1 : .5);
-		$('input[name="head_title['+language_code+']"]').attr('placeholder', $(this).val());
-	}).trigger('input');
+	document.querySelectorAll('input[name^="title"]').forEach(function(input) {
+		input.addEventListener('input', function syncHeadTitle() {
+			const match = input.name.match(/\[(.*)\]$/);
+			if (!match) return;
+			const language_code = match[1];
+			const value = input.value;
+			const tabLink = document.querySelector('.tabs a[href="#' + language_code + '"]');
+			if (tabLink) tabLink.style.opacity = value ? 1 : 0.5;
+			const headTitleInput = document.querySelector('input[name="head_title[' + language_code + ']"]');
+			if (headTitleInput) headTitleInput.setAttribute('placeholder', value);
+		});
+		input.dispatchEvent(new Event('input'));
+	});
 </script>

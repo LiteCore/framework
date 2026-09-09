@@ -518,89 +518,64 @@ table .icon-folder {
 </datalist>
 
 <script>
-	$('button[name="create_folder"]').on('click', function(e){
-		e.preventDefault();
-		let folder_name = prompt("<?php echo t('text_new_folder_name', 'New Folder Name'); ?>");
-		if (!folder_name) return false;
-		let form = $('<form method="post"><input name="mkdir" type="true"><input name="directory" type="hidden"></form>');
-		$('input[name="directory"]').val(folder_name).closest('form').submit();
-		console.log('x');
-	});
-
-	$('.folder .download').on('click', function(e){
-		if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) return false;
-	});
-
-	$('.data-table :checkbox').on('change', function() {
-		$('#actions').prop('disabled', !$('.data-table :checked').length);
-	}).first().trigger('change');
-
-	$('input[type="file"]').on({
-		change: function(){
-			$(this).closest('form').submit();
-		},
-		mouseenter: function(){
-			$('.dropzone').addClass('in');
-		},
-		mouseleave: function(){
-			$('.dropzone').removeClass('in');
-		}
-	});
-
-	$('.dropzone').on({
-
-		dragover: function(e){
-			e.preventDefault();
-			e.stopPropagation();
-			$(this).addClass('in');
-		},
-
-		dragenter: function(e){
-			$(this).addClass('in');
-		},
-
-		dragleave: function(e){
-			let dropzone = this.getBoundingClientRect();
-			if (e.originalEvent.x < dropzone.left || e.originalEvent.x > dropzone.left + dropzone.width
-			|| e.originalEvent.y < dropzone.top || e.originalEvent.y > dropzone.top + dropzone.height) {
-				$(this).removeClass('in');
-			}
-		},
-
-		drop: function(e) {
-			e.stopPropagation();
-			e.preventDefault();
-
-			let items = e.originalEvent.dataTransfer.items;
-
-			getFilesDataTransferItems(items).then(files => {
-
-				let form_data = new FormData();
-
-				$.each(files, function(i, file) {
-					form_data.append('files[]', file);
-					form_data.append('paths[]', file.relpath);
-				});
-
-				form_data.append('upload', 'true');
-
-				$.ajax({
-					type: 'post',
-					data: form_data,
-					processData: false,
-					contentType: false,
-					success: function(e){
-						location.reload();
-					}
-				});
+	(function() {
+		const createBtn = document.querySelector('button[name="create_folder"]');
+		if (createBtn) {
+			createBtn.addEventListener('click', function(e) {
+				e.preventDefault();
+				const folderName = prompt("<?php echo t('text_new_folder_name', 'New Folder Name'); ?>");
+				if (!folderName) return;
+				const form = createBtn.closest('form');
+				if (!form) return;
+				let dirInput = form.querySelector('input[name="directory"]');
+				if (!dirInput) {
+					dirInput = document.createElement('input');
+					dirInput.name = 'directory';
+					dirInput.type = 'hidden';
+					form.appendChild(dirInput);
+				}
+				dirInput.value = folderName;
+				const mkdirInput = form.querySelector('input[name="mkdir"]') || (() => {
+					const m = document.createElement('input');
+					m.name = 'mkdir';
+					m.type = 'hidden';
+					m.value = 'true';
+					form.appendChild(m);
+					return m;
+				})();
+				form.submit();
 			});
-
-			$(this).removeClass('in');
 		}
-	});
 
-	function getFilesDataTransferItems(dataTransferItems) {
-		function traverseFileTreePromise(item, path = '', files) {
+		document.querySelectorAll('.folder .download').forEach(link => {
+			link.addEventListener('click', function(e) {
+				if (!confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) {
+					e.preventDefault();
+				}
+			});
+		});
+
+		document.querySelectorAll('.data-table input[type="checkbox"]').forEach(checkbox => {
+			checkbox.addEventListener('change', function() {
+				const actions = document.getElementById('actions');
+				if (!actions) return;
+				actions.disabled = !document.querySelectorAll('.data-table :checked').length;
+			});
+			checkbox.dispatchEvent(new Event('change'));
+		});
+
+		const fileInput = document.querySelector('input[type="file"]');
+		const dropzone = document.querySelector('.dropzone');
+		if (fileInput) {
+			fileInput.addEventListener('change', function() {
+				const form = fileInput.closest('form');
+				if (form) form.submit();
+			});
+			fileInput.addEventListener('mouseenter', () => { if (dropzone) dropzone.classList.add('in'); });
+			fileInput.addEventListener('mouseleave', () => { if (dropzone) dropzone.classList.remove('in'); });
+		}
+
+		function traverseFileTreePromise(item, path, files) {
 			return new Promise(resolve => {
 				if (item.isFile) {
 					item.file(file => {
@@ -609,29 +584,66 @@ table .icon-folder {
 						resolve(file);
 					});
 				} else if (item.isDirectory) {
-					let dirReader = item.createReader();
+					const dirReader = item.createReader();
 					dirReader.readEntries(entries => {
-						let entriesPromises = [];
-						for (let entr of entries)
-							entriesPromises.push(
-								traverseFileTreePromise(entr, (path || '') + item.name + '/', files)
-							);
-						resolve(Promise.all(entriesPromises));
+						const promises = [];
+						for (const entry of entries) {
+							promises.push(traverseFileTreePromise(entry, (path || '') + item.name + '/', files));
+						}
+						resolve(Promise.all(promises));
 					});
 				}
 			});
 		}
 
-		let files = [];
-		return new Promise((resolve, reject) => {
-			let entriesPromises = [];
-			for (let it of dataTransferItems)
-				entriesPromises.push(
-					traverseFileTreePromise(it.webkitGetAsEntry(), null, files)
-				);
-			Promise.all(entriesPromises).then(entries => {
-				resolve(files);
+		function getFilesDataTransferItems(dataTransferItems) {
+			const files = [];
+			return new Promise(resolve => {
+				const promises = [];
+				for (const it of dataTransferItems) {
+					const entry = typeof it.webkitGetAsEntry === 'function' ? it.webkitGetAsEntry() : null;
+					if (entry) promises.push(traverseFileTreePromise(entry, '', files));
+				}
+				Promise.all(promises).then(() => resolve(files));
 			});
-		});
-	}
+		}
+
+		if (dropzone) {
+			dropzone.addEventListener('dragover', e => {
+				e.preventDefault();
+				e.stopPropagation();
+				dropzone.classList.add('in');
+			});
+			dropzone.addEventListener('dragenter', e => {
+				dropzone.classList.add('in');
+			});
+			dropzone.addEventListener('dragleave', e => {
+				const rect = dropzone.getBoundingClientRect();
+				if (e.clientX < rect.left || e.clientX > rect.left + rect.width
+					|| e.clientY < rect.top || e.clientY > rect.top + rect.height) {
+					dropzone.classList.remove('in');
+				}
+			});
+			dropzone.addEventListener('drop', function(e) {
+				e.stopPropagation();
+				e.preventDefault();
+				const items = e.dataTransfer && e.dataTransfer.items;
+				if (!items) return;
+				getFilesDataTransferItems(items).then(files => {
+					const form_data = new FormData();
+					files.forEach(file => {
+						form_data.append('files[]', file);
+						form_data.append('paths[]', file.relpath);
+					});
+					form_data.append('upload', 'true');
+					return fetch(window.location.href, { method: 'POST', body: form_data });
+				}).then(() => {
+					location.reload();
+				}).catch(err => {
+					console.error(err);
+				});
+				dropzone.classList.remove('in');
+			});
+		}
+	})();
 </script>
