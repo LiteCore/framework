@@ -9,14 +9,14 @@
 	<li>
 		<div>
 			<label class="nav-toggle btn btn-default" for="sidebar-compact">
-				<?php echo f::draw_fonticon('icon-sidebar', 'style="font-size: 1.5em;"'); ?>
+				<?= f::draw_fonticon('icon-sidebar', 'style="font-size: 1.5em;"') ?>
 			</label>
 		</div>
 	</li>
 
 	<li style="flex-grow: 1;">
 		<div id="search" class="dropdown">
-			<?php echo f::form_input_search('query', false, ['placeholder' => f::escape_attr(t('title_search_entire_platform', 'Search entire platform')) . '...', 'autocomplete' => 'off']); ?>
+			<?= f::form_input_search('query', false, ['placeholder' => f::escape_attr(t('title_search_entire_platform', 'Search entire platform')) . '...', 'autocomplete' => 'off']) ?>
 			<div class="results dropdown-menu"></div>
 		</div>
 	</li>
@@ -29,7 +29,7 @@
 	</li>
 
 	<li class="brightness">
-		<?php echo f::form_toggle('dark_mode', ['0' => f::draw_fonticon('icon-sun'), '1' => f::draw_fonticon('icon-moon')]); ?>
+		<?= f::form_toggle('dark_mode', ['0' => f::draw_fonticon('icon-sun'), '1' => f::draw_fonticon('icon-moon')]) ?>
 	</li>
 
 	<?php foreach ($items as $item) echo $draw_menu_item($item); ?>

@@ -191,17 +191,17 @@
 <div class="card">
 	<div class="card-header">
 		<div class="card-title">
-			<?php echo $app_icon; ?> <?php echo t('title_settings', 'Settings').' &ndash; '.$settings_group['name']; ?>
+			<?= $app_icon ?> <?= t('title_settings', 'Settings').' &ndash; '.$settings_group['name'] ?>
 		</div>
 	</div>
 
-	<?php echo f::form_begin('settings_form', 'post'); ?>
+	<?= f::form_begin('settings_form', 'post') ?>
 
 		<table class="table data-table">
 			<thead>
 				<tr>
-					<th style="width: 35%;"><?php echo t('title_key', 'Key'); ?></th>
-					<th><?php echo t('title_value', 'Value'); ?></th>
+					<th style="width: 35%;"><?= t('title_key', 'Key') ?></th>
+					<th><?= t('title_value', 'Value') ?></th>
 					<th></th>
 				</tr>
 			</thead>
@@ -211,35 +211,39 @@
 				<?php if (isset($_GET['action']) && $_GET['action'] == 'edit' && $_GET['key'] == $setting['key']) { ?>
 				<tr>
 					<td>
-						<strong><?php echo t('settings_key:title_'.$setting['key'], $setting['title']); ?></strong><br>
-						<?php echo t('settings_key:description_'.$setting['key'], $setting['description']); ?>
+						<strong><?= t('settings_key:title_'.$setting['key'], $setting['title']) ?></strong><br>
+						<?= t('settings_key:description_'.$setting['key'], $setting['description']) ?>
 					</td>
-					<td><?php echo f::form_function('settings['.$setting['key'].']', $setting['function'], true); ?></td>
+					<td><?= f::form_function('settings['.$setting['key'].']', $setting['function'], true) ?></td>
 					<td class="text-end">
-						<?php echo f::form_button_predefined('save'); ?>
-						<?php echo f::form_button_predefined('cancel'); ?>
+						<?= f::form_button_predefined('save') ?>
+						<?= f::form_button_predefined('cancel') ?>
 					</td>
 				</tr>
 				<?php } else { ?>
 				<tr>
-					<td class="text-start"><a class="link" href="<?php echo document::href_ilink(null, ['action' => 'edit', 'key' => $setting['key']]); ?>" title="<?php echo t('title_edit', 'Edit'); ?>"><?php echo t('settings_key:title_'.$setting['key'], $setting['title']); ?></a></td>
+					<td class="text-start"><a class="link" href="<?= document::href_ilink(null, ['action' => 'edit', 'key' => $setting['key']]) ?>" title="<?= t('title_edit', 'Edit') ?>"><?= t('settings_key:title_'.$setting['key'], $setting['title']) ?></a></td>
 					<td style="white-space: normal;">
-						<div style="max-height: 200px; overflow-y: auto;" title="<?php echo f::escape_html(t('settings_key:description_'.$setting['key'], $setting['description'])); ?>">
-							<?php echo nl2br($setting['display_value'], false); ?>
+						<div style="max-height: 200px; overflow-y: auto;" title="<?= f::escape_html(t('settings_key:description_'.$setting['key'], $setting['description'])) ?>">
+							<?= nl2br($setting['display_value'], false) ?>
 						</div>
 					</td>
-					<td class="text-end"><a class="btn btn-default btn-sm" href="<?php echo document::href_ilink(null, ['action' => 'edit', 'key' => $setting['key']]); ?>" title="<?php echo t('title_edit', 'Edit'); ?>"><?php echo f::draw_fonticon('edit'); ?></a></td>
+					<td class="text-end">
+						<a class="btn btn-default btn-sm" href="<?= document::href_ilink(null, ['action' => 'edit', 'key' => $setting['key']]) ?>" title="<?= t('title_edit', 'Edit') ?>">
+							<?= f::draw_fonticon('edit') ?>
+						</a>
+					</td>
 				</tr>
 				<?php } ?>
 				<?php } ?>
 			</tbody>
 		</table>
 
-	<?php echo f::form_end(); ?>
+	<?= f::form_end() ?>
 
 	<?php if ($num_pages > 1) { ?>
 	<div class="card-footer">
-		<?php echo f::draw_pagination($num_pages); ?>
+		<?= f::draw_pagination($num_pages) ?>
 	</div>
 	<?php } ?>
 </div>

@@ -1,9 +1,13 @@
-<ul class="pagination">
+<nav class="pagination">
 	<?php foreach ($items as $item) { ?>
 		<?php if ($item['disabled']) { ?>
-		<li class="pagination-item disabled" data-page="<?php echo $item['page']; ?>"><span><?php echo $item['title']; ?></span></li>
+		<span class="pagination-item disabled" data-page="<?= $item['page'] ?>">
+			<?= $item['title'] ?>
+		</span>
 		<?php } else { ?>
-		<li class="pagination-item<?php echo ($item['active']) ? ' active' : ''; ?>" data-page="<?php echo $item['page']; ?>"><a href="<?php echo f::escape_html($item['link']); ?>"><?php echo $item['title']; ?></a></li>
+		<a class="pagination-item<?= ($item['active']) ? ' active' : '' ?>" data-page="<?= $item['page'] ?>" href="<?= f::escape_html($item['link']) ?>">
+			<?= $item['title'] ?>
+		</a>
 		<?php } ?>
 	<?php } ?>
-</ul>
+</nav>

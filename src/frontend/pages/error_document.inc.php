@@ -84,9 +84,9 @@
 		{{notices}}
 
 		<article id="box-error-document" class="text-center">
-			<div class="code">HTTP <?php echo $status_code; ?></div>
-			<div class="title"><?php echo $title; ?></div>
-			<p class="description"><?php echo $description; ?></p>
+			<div class="code">HTTP <?= $status_code ?></div>
+			<div class="title"><?= $title ?></div>
+			<p class="description"><?= $description ?></p>
 		</article>
 	</main>
 </div>

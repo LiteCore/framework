@@ -92,47 +92,47 @@
 				<div class="card-body">
 					{{notices}}
 
-					<h1><?php echo t('title_contact', 'Contact'); ?></h1>
+					<h1><?= t('title_contact', 'Contact') ?></h1>
 
-					<?php echo f::form_begin('contact_form', 'post'); ?>
+					<?= f::form_begin('contact_form', 'post') ?>
 
 						<div class="grid">
 							<div class="form-group col-md-6">
-								<label><?php echo t('title_firstname', 'First Name'); ?></label>
-								<?php echo f::form_input_text('firstname', true, ['required' => '']); ?>
+								<label><?= t('title_firstname', 'First Name') ?></label>
+								<?= f::form_input_text('firstname', true, ['required' => '']) ?>
 							</div>
 
 							<div class="form-group col-md-6">
-								<label><?php echo t('title_lastname', 'Last Name'); ?></label>
-								<?php echo f::form_input_text('lastname', true, ['required' => '']); ?>
+								<label><?= t('title_lastname', 'Last Name') ?></label>
+								<?= f::form_input_text('lastname', true, ['required' => '']) ?>
 							</div>
 						</div>
 
 						<div class="form-group">
-							<label><?php echo t('title_email_address', 'Email Address'); ?></label>
-							<?php echo f::form_input_email('email', true, ['required' => '']); ?>
+							<label><?= t('title_email_address', 'Email Address') ?></label>
+							<?= f::form_input_email('email', true, ['required' => '']) ?>
 						</div>
 
 						<div class="form-group">
-							<label><?php echo t('title_subject', 'Subject'); ?></label>
-							<?php echo f::form_input_text('subject', true, ['required' => '']); ?>
+							<label><?= t('title_subject', 'Subject') ?></label>
+							<?= f::form_input_text('subject', true, ['required' => '']) ?>
 						</div>
 
 						<div class="form-group">
-							<label><?php echo t('title_message', 'Message'); ?></label>
-							<?php echo f::form_textarea('message', true, ['required' => '', 'style' => 'height: 250px;']); ?>
+							<label><?= t('title_message', 'Message') ?></label>
+							<?= f::form_textarea('message', true, ['required' => '', 'style' => 'height: 250px;']) ?>
 						</div>
 
 						<?php if (settings::get('captcha_enabled')) { ?>
 						<div class="form-group" style="max-width: 250px;">
-							<label><?php echo t('title_captcha', 'CAPTCHA'); ?></label>
-							<?php echo f::form_captcha('contact_us'); ?>
+							<label><?= t('title_captcha', 'CAPTCHA') ?></label>
+							<?= f::form_captcha('contact_us') ?>
 						</div>
 						<?php } ?>
 
-						<p><?php echo f::form_button('send', t('title_send', 'Send'), 'submit', ['style' => 'font-weight: bold;']); ?></p>
+						<p><?= f::form_button('send', t('title_send', 'Send'), 'submit', ['style' => 'font-weight: bold;']) ?></p>
 
-					<?php echo f::form_end(); ?>
+					<?= f::form_end() ?>
 				</div>
 			</section>
 		</div>
@@ -141,17 +141,17 @@
 			<article class="card">
 
 				<div class="card-header">
-					<h2 class="card-title"><?php echo t('title_contact_details', 'Contact Details'); ?></h2>
+					<h2 class="card-title"><?= t('title_contact_details', 'Contact Details') ?></h2>
 				</div>
 
 				<div class="card-body">
-					<p class="address"><?php echo nl2br(settings::get('site_postal_address', '')); ?></p>
+					<p class="address"><?= nl2br(settings::get('site_postal_address', '')) ?></p>
 
 					<?php if (settings::get('site_phone')) { ?>
-					<p class="phone"><?php echo f::draw_fonticon('icon-phone'); ?> <a href="tel:<?php echo settings::get('site_phone'); ?>"><?php echo settings::get('site_phone'); ?></a></p>
+					<p class="phone"><?= f::draw_fonticon('icon-phone') ?> <a href="tel:<?= settings::get('site_phone') ?>"><?= settings::get('site_phone') ?></a></p>
 					<?php } ?>
 
-					<p class="email"><?php echo f::draw_fonticon('icon-envelope'); ?> <a href="mailto:<?php echo settings::get('site_email'); ?>"><?php echo settings::get('site_email'); ?></a></p>
+					<p class="email"><?= f::draw_fonticon('icon-envelope') ?> <a href="mailto:<?= settings::get('site_email') ?>"><?= settings::get('site_email') ?></a></p>
 				</div>
 
 			</article>

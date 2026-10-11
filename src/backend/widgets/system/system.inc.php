@@ -73,17 +73,17 @@ meter {
 	<div class="card-body">
 		<div class="grid">
 			<div class="col-md-3">
-				<h3><?php echo t('title_cpu_usage', 'CPU Usage'); ?></h3>
-				<meter value=<?php echo $cpu_usage; ?> max=100 min=0 high=30 low=10 optimum=5></meter>
+				<h3><?= t('title_cpu_usage', 'CPU Usage') ?></h3>
+				<meter value=<?= $cpu_usage ?> max=100 min=0 high=30 low=10 optimum=5></meter>
 			</div>
 
 			<div class="col-md-3">
-				<h3><?php echo t('title_ram_usage', 'RAM Usage'); ?></h3>
-				<meter value=<?php echo ($ram_usage && $ram_total) ? round($ram_usage / $ram_total * 100) : 0; ?> max=100 min=0 high=30 low=10 optimum=5></meter>
+				<h3><?= t('title_ram_usage', 'RAM Usage') ?></h3>
+				<meter value=<?= ($ram_usage && $ram_total) ? round($ram_usage / $ram_total * 100) : 0 ?> max=100 min=0 high=30 low=10 optimum=5></meter>
 			</div>
 
 			<div class="col-md-3">
-				<h3><?php echo t('title_uptime', 'Uptime'); ?></h3>
+				<h3><?= t('title_uptime', 'Uptime') ?></h3>
 				<div class="uptime">
 					<?php if ($uptime['days']) echo '<span>' . $uptime['days'] .' '. t('text_days', 'day(s)') .'</span>'; ?>
 					<?php if ($uptime['hours']) echo '<span>' . $uptime['hours'] .' '. t('text_hours', 'hour(s)') .'</span>'; ?>
@@ -93,10 +93,10 @@ meter {
 			</div>
 
 			<div class="col-md-3">
-				<h3><?php echo t('title_software', 'Software'); ?></h3>
+				<h3><?= t('title_software', 'Software') ?></h3>
 				<div class="software">
-					<span><?php echo $_SERVER['SERVER_SOFTWARE']; ?></span>
-					<span>MySQL/<?php echo $mysql_version; ?></span>
+					<span><?= $_SERVER['SERVER_SOFTWARE'] ?></span>
+					<span>MySQL/<?= $mysql_version ?></span>
 				</div>
 			</div>
 		</div>

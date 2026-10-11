@@ -60,16 +60,16 @@
 				<div class="grid" style="margin-bottom: 0;">
 
 					<section class="store-info col-sm-4">
-						<h3 class="title"><?php echo t('title_contact', 'Contact'); ?></h3>
+						<h3 class="title"><?= t('title_contact', 'Contact') ?></h3>
 
 						<?php if (settings::get('site_phone')) { ?>
 						<p class="phone">
-							<?php echo f::draw_fonticon('icon-phone'); ?> <a href="tel:<?php echo $phone_number; ?>"><?php echo $phone_number; ?></a>
+							<?= f::draw_fonticon('icon-phone') ?> <a href="tel:<?= $phone_number ?>"><?= $phone_number ?></a>
 						<p>
 						<?php } ?>
 
 						<p class="email">
-							<?php echo f::draw_fonticon('icon-envelope'); ?> <a href="mailto:<?php echo $email_address; ?>"><?php echo $email_address; ?></a>
+							<?= f::draw_fonticon('icon-envelope') ?> <a href="mailto:<?= $email_address ?>"><?= $email_address ?></a>
 						</p>
 					</section>
 
@@ -78,13 +78,13 @@
 
 			<section class="hidden-xs hidden-sm col-md-4 text-center">
 				<div class="logotype" style="margin: 0 auto;">
-					<img src="<?php echo document::href_rlink('storage://images/logotype.svg'); ?>" class="img-responsive" alt="<?php echo $website_name; ?>" title="<?php echo $website_name; ?>" style="max-height: 60px;">
+					<img src="<?= document::href_rlink('storage://images/logotype.svg') ?>" class="img-responsive" alt="<?= $website_name ?>" title="<?= $website_name ?>" style="max-height: 60px;">
 				</div>
 
 				<div class="social-bookmarks flex flex-inline flex-gap text-center">
 					<?php foreach ($social as $bookmark) { ?>
-					<a href="<?php echo htmlspecialchars($bookmark['link']); ?>">
-						<?php echo f::draw_fonticon($bookmark['icon'] .'', 'title="'. htmlspecialchars($bookmark['title']) .'"'); ?>
+					<a href="<?= htmlspecialchars($bookmark['link']) ?>">
+						<?= f::draw_fonticon($bookmark['icon'] .'', 'title="'. htmlspecialchars($bookmark['title']) .'"') ?>
 					</a>
 					<?php } ?>
 				</div>
@@ -97,6 +97,6 @@
 <section id="copyright">
 	<div class="container notice content">
 		<!-- LiteCore is provided free under license CC BY-ND 4.0 - https://creativecommons.org/licenses/by-nd/4.0/. Removing the link back to the official website without permission is a violation. -->
-		Copyright &copy; <?php echo date('Y'); ?> <?php echo settings::get('site_name'); ?>. All rights reserved &middot; Powered by <a href="https://www.github.com/litecart/litecore" target="_blank" title="Website Core Framework">LiteCore™</a>
+		Copyright &copy; <?= date('Y') ?> <?= settings::get('site_name') ?>. All rights reserved &middot; Powered by <a href="https://www.github.com/litecart/litecore" target="_blank" title="Website Core Framework">LiteCore™</a>
 	</div>
 </section>

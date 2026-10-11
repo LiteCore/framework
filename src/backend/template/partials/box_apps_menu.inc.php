@@ -5,28 +5,28 @@
 	<li class="group">
 
 			<div class="title">
-				<?php echo $group['name']; ?>
+				<?= $group['name'] ?>
 			</div>
 
 			<ul class="apps">
 
 	<?php foreach ($group['apps'] as $app) { ?>
-	<li class="app<?php echo $app['active'] ? ' active' : ''; ?>" data-id="<?php echo $app['id']; ?>" style="--app-color: <?php echo $app['theme']['color']; ?>;">
+	<li class="app<?= $app['active'] ? ' active' : '' ?>" data-id="<?= $app['id'] ?>" style="--app-color: <?= $app['theme']['color'] ?>;">
 
-					<a href="<?php echo f::escape_html($app['link']); ?>">
-			<span class="app-icon" title="<?php echo f::escape_html($app['name']); ?>">
-				<?php echo f::draw_fonticon($app['theme']['icon']); ?>
+					<a href="<?= f::escape_html($app['link']) ?>">
+			<span class="app-icon" title="<?= f::escape_html($app['name']) ?>">
+				<?= f::draw_fonticon($app['theme']['icon']) ?>
 			</span>
-			<span class="name"><?php echo $app['name']; ?></span>
+			<span class="name"><?= $app['name'] ?></span>
 		</a>
 
 		<?php if (!empty($app['menu'])) { ?>
 		<ul class="docs">
 
 			<?php foreach ($app['menu'] as $item) { ?>
-			<li class="doc<?php echo $item['active'] ? ' active' : ''; ?>" data-id="<?php echo $item['doc']; ?>">
-				<a href="<?php echo f::escape_html($item['link']); ?>">
-								<span class="name"><?php echo $item['title']; ?></span>
+			<li class="doc<?= $item['active'] ? ' active' : '' ?>" data-id="<?= $item['doc'] ?>">
+				<a href="<?= f::escape_html($item['link']) ?>">
+								<span class="name"><?= $item['title'] ?></span>
 				</a>
 			</li>
 			<?php } ?>

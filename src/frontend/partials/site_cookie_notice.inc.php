@@ -25,12 +25,12 @@
 <div id="box-cookie-notice">
 	<div class="container">
 		<div class="notice">
-			<?php echo strtr(t('text_cookie_notice', 'We rely on <a href="{url}">cookies</a> for storing your shopping cart and regional settings between visits and to understand how our customers use our website.'), ['{url}' => document::href_ilink('information', ['page_id' => settings::get('cookie_policy')])]); ?>
+			<?= strtr(t('text_cookie_notice', 'We rely on <a href="{url}">cookies</a> for storing your shopping cart and regional settings between visits and to understand how our customers use our website.'), ['{url}' => document::href_ilink('information', ['page_id' => settings::get('cookie_policy')])]) ?>
 		</div>
 
 		<div class="buttons text-center">
-			<?php echo f::form_button('accept_cookies', ['1', t('text_accept_cookies', 'Accept Cookies')], 'button', ['style' => 'font-weight: bold;']); ?>
-			<?php echo f::form_button('reject_cookies', ['0', t('text_reject', 'Reject')], 'button'); ?>
+			<?= f::form_button('accept_cookies', ['1', t('text_accept_cookies', 'Accept Cookies')], 'button', ['style' => 'font-weight: bold;']) ?>
+			<?= f::form_button('reject_cookies', ['0', t('text_reject', 'Reject')], 'button') ?>
 		</div>
 	</div>
 </div>
@@ -40,13 +40,13 @@
 	<?php if (!isset($_COOKIE['cookies_accepted'])) { ?>
 	$('#box-cookie-notice button[name="accept_cookies"]').click(function(){
 		$('#box-cookie-notice').fadeOut();
-		document.cookie = 'cookies_accepted=1; Max-Age=' + (365 * 24 * 60 * 60 * 1000) +'; Path=<?php echo WS_DIR_APP; ?>; SameSite=Lax';
+		document.cookie = 'cookies_accepted=1; Max-Age=' + (365 * 24 * 60 * 60 * 1000) +'; Path=<?= WS_DIR_APP ?>; SameSite=Lax';
 		$('document').trigger('cookiesAccepted');
 	});
 
 	$('#box-cookie-notice button[name="reject_cookies"]').click(function(){
 		$('#box-cookie-notice').fadeOut();
-		document.cookie = 'cookies_accepted=0; Expires=0; Path=<?php echo WS_DIR_APP; ?>; SameSite=Lax';
+		document.cookie = 'cookies_accepted=0; Expires=0; Path=<?= WS_DIR_APP ?>; SameSite=Lax';
 	});
 	<?php } ?>
 

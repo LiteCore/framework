@@ -88,8 +88,8 @@
 	<div id="navigation" class="navbar navbar-sticky">
 
 		<div class="navbar-header">
-			<a class="logotype" href="<?php echo document::href_ilink(''); ?>">
-				<img src="<?php echo document::href_rlink('storage://images/favicons/favicon-192x192.png'); ?>" alt="<?php echo settings::get('site_name'); ?>" title="<?php echo settings::get('site_name'); ?>"> <?php echo settings::get('site_name'); ?>
+			<a class="logotype" href="<?= document::href_ilink('') ?>">
+				<img src="<?= document::href_rlink('storage://images/favicons/favicon-192x192.png') ?>" alt="<?= settings::get('site_name') ?>" title="<?= settings::get('site_name') ?>"> <?= settings::get('site_name') ?>
 			</a>
 
 			<button type="button" class="btn btn-default navbar-toggler hidden-md hidden-lg hidden-xl hidden-xxl" data-toggle="offcanvas" data-target="#offcanvas">
@@ -101,8 +101,8 @@
 
 		<div id="offcanvas" class="offcanvas">
 			<div class="offcanvas-header">
-				<div class="offcanvas-title"><?php echo settings::get('site_name'); ?></div>
-				<button type="button" class="btn btn-default" data-toggle="dismiss"><?php echo f::draw_fonticon('icon-times'); ?></button>
+				<div class="offcanvas-title"><?= settings::get('site_name') ?></div>
+				<button type="button" class="btn btn-default" data-toggle="dismiss"><?= f::draw_fonticon('icon-times') ?></button>
 			</div>
 
 			<div class="offcanvas-body">

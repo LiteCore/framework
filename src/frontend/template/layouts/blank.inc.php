@@ -5,9 +5,9 @@
 <meta charset="{{charset}}">
 <meta name="description" content="{{description}}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<?php echo f::draw_style('app://assets/litecore/css/framework.min.css'); ?>
-<?php echo f::draw_style('app://frontend/template/css/variables.css'); ?>
-<?php echo f::draw_style('app://frontend/template/css/app.min.css'); ?>
+<?= f::draw_style('app://assets/litecore/css/framework.min.css') ?>
+<?= f::draw_style('app://frontend/template/css/variables.css') ?>
+<?= f::draw_style('app://frontend/template/css/app.min.css') ?>
 {{head_tags}}
 </head>
 <body>
@@ -16,8 +16,8 @@
 {{content}}
 
 {{foot_tags}}
-<?php echo f::draw_script('app://assets/litecore/js/framework.min.js'); ?>
-<?php echo f::draw_script('app://frontend/template/js/app.min.js'); ?>
+<?= f::draw_script('app://assets/litecore/js/framework.min.js') ?>
+<?= f::draw_script('app://frontend/template/js/app.min.js') ?>
 
 </body>
 </html>
