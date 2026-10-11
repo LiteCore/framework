@@ -34,7 +34,9 @@
 				'head_title',
 				'meta_description',
 			] as $field) {
-				if (isset($_POST[$field])) $page->data[$field] = $_POST[$field];
+				if (isset($_POST[$field])) {
+					$page->data[$field] = $_POST[$field];
+				}
 			}
 
 			$page->save();
@@ -51,7 +53,10 @@
 	if (isset($_POST['delete'])) {
 
 		try {
-			if (empty($page->data['id'])) throw new Exception(t('error_must_provide_page', 'You must provide a page'));
+
+			if (empty($page->data['id'])) {
+				throw new Exception(t('error_must_provide_page', 'You must provide a page'));
+			}
 
 			$page->delete();
 

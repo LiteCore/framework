@@ -17,16 +17,11 @@
 		$_GET['languages'] = array_slice(array_unique(array_merge($defined_languages, $all_languages)), 0, 2);
 	}
 
-	try {
-		// Validate requested language codes before they are used in SQL identifier contexts.
-		foreach ($_GET['languages'] as $language_code) {
-			if (!in_array($language_code, array_keys(language::$languages))) {
-				throw new Exception('Invalid language code provided');
+	// Validate requested language codes before they are used in SQL identifier contexts.
+	foreach ($_GET['languages'] as $i => $language_code) {
+		!in_array($language_code, array_keys($all_languages)) {
+			unset($_GET['languages'][$i]);
 			}
-		}
-	} catch (Exception $e) {
-		notices::add('errors', $e->getMessage());
-		return;
 	}
 
 	$collections = include 'app://backend/apps/localization/translations/collections.inc.php';

@@ -9,6 +9,10 @@
 			FS_DIR_APP => 'app://',
 		] as $search => $replace) {
 			$errfile = preg_replace('#^'. preg_quote($search, '#') .'#', $replace, str_replace('\\', '/', $errfile));
+			$vmod_cache_file = 'storage://vmods/.cache/'. str_replace('/', '-', preg_replace('#^app://#', '', $errfile));
+			if (is_file($vmod_cache_file)) {
+				$errfile = $vmod_cache_file;
+			}
 		}
 
 		$output = [];
@@ -67,6 +71,10 @@
 					FS_DIR_APP => 'app://',
 				] as $search => $replace) {
 					$trace['file'] = preg_replace('#^'. preg_quote($search, '#') .'#', $replace, str_replace('\\', '/', $trace['file']));
+					$vmod_cache_file = 'storage://vmods/.cache/'. str_replace('/', '-', preg_replace('#^app://#', '', $trace['file']));
+					if (is_file($vmod_cache_file)) {
+						$trace['file'] = $vmod_cache_file;
+					}
 				}
 
 				$output[] = "<div> ↪ <strong>$trace[file]</strong> on line <strong>$trace[line]</strong> in <strong>$trace[function]()</strong></div>";
@@ -93,7 +101,7 @@
 			}
 
 			$output = array_merge($output, array_filter([
-				($_SERVER['SERVER_SOFTWARE'] == 'CLI') ? 'Command: '. redact_argv_line($GLOBALS['argv']) : '',
+				(isset($_SERVER['SERVER_SOFTWARE']) && $_SERVER['SERVER_SOFTWARE'] == 'CLI') ? 'Command: '. redact_argv_line($GLOBALS['argv']) : '',
 				!empty($_SERVER['REQUEST_URI']) ? 'Request: '. $_SERVER['REQUEST_METHOD'] .' '. redact_query_string($_SERVER['REQUEST_URI']) .' '. $_SERVER['SERVER_PROTOCOL'] : '',
 				!empty($_SERVER['HTTP_HOST']) ? 'Host: '. $_SERVER['HTTP_HOST'] : '',
 				!empty($_SERVER['REMOTE_ADDR']) ? 'Client: '. $_SERVER['REMOTE_ADDR'] .' ('. gethostbyaddr($_SERVER['REMOTE_ADDR']) .')' : '',

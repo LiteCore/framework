@@ -28,9 +28,6 @@
 				self::$layout = 'ajax';
 			}
 
-			// Generate a cryptographic nonce for Content Security Policy
-			self::$nonce = bin2hex(random_bytes(16));
-
 			event::register('before_capture', [__CLASS__, 'before_capture']);
 			event::register('after_capture', [__CLASS__, 'after_capture']);
 		}
@@ -42,22 +39,26 @@
 			header('Access-Control-Allow-Origin: '. self::ilink('')); // Only allow HTTP POST data from own domain
 			header('Referrer-Policy: strict-origin-when-cross-origin'); // Referrer Policy
 			header('X-Content-Type-Options: nosniff'); // Prevent MIME type sniffing
+			header('Content-Security-Policy: frame-ancestors \'self\';'); // Clickjacking Protection
 
-			// Content-Security-Policy headers are generated after capture to allow dynamic additions
-			self::add_csp('default-src', ["'self'", "'unsafe-eval'", "data:"]);
-			self::add_csp('script-src', ["'self'", "'unsafe-inline'", "'nonce-". self::$nonce ."'"]);
-			self::add_csp('style-src', ["'self'", "'unsafe-inline'", "data:"]);
-			self::add_csp('frame-ancestors', ["'self'"]); // Clickjacking Protection
-			self::add_csp('report-uri', [self::ilink('f:csp_report')]); // CSP Violation Reporting
+			header('X-Frame-Options: SAMEORIGIN'); // Clickjacking Protection
+
+			self::add_csp('default-src', [
+				"'self'",
+				"'unsafe-inline'",
+				"'unsafe-eval'",
+				"data:",
+				"blob:",
+				"https://cdnjs.cloudflare.com",
+			]);
 
 			header('Permissions-Policy: ' . implode(',', [
-					'camera=()',
-					'clipboard-read=()',
-					'clipboard-write=()',
-					'fullscreen=(self)',
-					'payment=()',
-					'geolocation=()',
-					'browsing-topics=()',
+				'camera=()',
+				'clipboard-read=()',
+				'clipboard-write=()',
+				'fullscreen=(self)',
+				'payment=()',
+				'geolocation=()',
 			]));
 
 			self::$title = [settings::get('site_name')];
@@ -67,7 +68,6 @@
 			self::$snippets['text_direction'] = language::$selected['direction'];
 			self::$snippets['charset'] = mb_http_output();
 			self::$snippets['home_path'] = WS_DIR_APP;
-			self::$snippets['nonce'] = self::$nonce;
 
 			self::$snippets['template_path'] = match(route::$selected['endpoint'] ?? null) {
 				'backend' => WS_DIR_APP . 'backend/template/',
@@ -75,11 +75,11 @@
 				default => WS_DIR_APP . 'frontend/template/',
 			};
 
-			// Alert errors if administrator
+			// Floating error indicator for administrators
 			if (administrator::check_login()) {
-				self::add_head_tags(implode(PHP_EOL, [
-					'<script nonce="'. self::$nonce .'">let _alertedErrors=0;window.onerror=(c,r,a,p)=>{_alertedErrors++<5&&alert(c+" in "+r.split("/").pop().split("?")[0]+" on line "+a)};</script>',
-				]), 'alert_errors');
+				self::add_head_tags([
+					'<script>var _e=0;addEventListener("error",function(){var b=document.getElementById("_e")||(b=document.createElement("button"),b.id="_e",b.title="Open console (F12)",b.style.cssText="position:fixed;right:12px;bottom:12px;z-index:2147483647;display:none;padding:4px 8px;background:#c00;color:#fff;border:0;border-radius:4px;font:600 12px sans-serif;cursor:pointer",b.onclick=function(){alert("Open browser console (F12) to view errors")},document.body.appendChild(b));b.textContent=++_e+" Error";b.style.display="block"});</script>',
+				], 'alert_errors');
 
 				// Client-side error reporter
 				self::$javascript['error-reporter'] = implode(PHP_EOL, [
@@ -99,9 +99,9 @@
 			}
 
 			// Wait For (Mini version)
-			self::add_head_tags(implode(PHP_EOL, [
+			self::add_head_tags([
 				'<script nonce="'. self::$nonce .'">window.waitFor=window.waitFor||((i,o)=>{void 0!==window[i]?o(window[i]):setTimeout((()=>waitFor(i,o)),50)});</script>',
-			]), 'waitFor');
+			], 'waitFor');
 
 			// Load jQuery
 			self::load_script('app://assets/jquery/jquery-4.0.0.min.js', 'jquery');
@@ -112,6 +112,21 @@
 				'frontend' => 'app://frontend/template/config.inc.php',
 				default => 'app://frontend/template/config.inc.php',
 			};
+			
+			// CSRF token for AJAX requests
+			self::$snippets['javascript']['csrf'] = implode(PHP_EOL, [
+				'window.fetch = function(input, init={}) {',
+				'	init.headers = new Headers(init.headers);',
+				'	init.headers.set("X-CSRF-Token", "'. security::csrf_token() .'");',
+				'	return _fetch.call(this, input, init);',
+				'};',
+				'',
+				'$.ajaxPrefilter(function(options, originalOptions, jqXHR) {',
+				'  if (!/^(GET|HEAD|OPTIONS)$/i.test(options.type)) {',
+				'    jqXHR.setRequestHeader("X-CSRF-Token", "'. security::csrf_token() .'");',
+				'  }',
+				'});',
+			]);
 
 			if (is_file($template_config_file)) {
 				if (!$template_config = include $template_config_file) {
@@ -151,16 +166,11 @@
 				'settings' => self::$settings,
 			];
 
-			switch (route::$selected['endpoint'] ?? null) {
-
-				case 'backend':
-					self::$jsenv['template']['url'] = WS_DIR_APP . 'backend/template/';
-					break;
-
-				default:
-					self::$jsenv['template']['url'] = WS_DIR_APP . 'frontend/template/';
-					break;
-			}
+			self::$jsenv['template']['url'] = match(route::$selected['endpoint'] ?? null) {
+				'backend' => WS_DIR_APP . 'backend/template/',
+				'frontend' => WS_DIR_APP . 'frontend/template/',
+				default => WS_DIR_APP . 'frontend/template/',
+			};
 
 			document::$jsenv['language'] = [
 				'code' => &language::$selected['code'],
@@ -169,7 +179,9 @@
 				'thousands_separator' => &language::$selected['thousands_sep'],
 			];
 
-			self::$head_tags[] = '<script nonce="'. self::$nonce .'">window._env='. f::format_json(self::$jsenv, false) .'</script>';
+			self::add_head_tags([
+				'<script nonce="'. security::$data['nonce'] .'">window._env='. f::format_json(self::$jsenv, false) .'</script>',
+			]);
 		}
 
 		## Node specific methods
@@ -254,7 +266,7 @@
 
 				// Prepare style tag
 				$style = implode(PHP_EOL, [
-					'<style nonce="'. self::$nonce .'" integrity="sha256-'. base64_encode($checksum) .'" crossorigin="anonymous">',
+					'<style nonce="'. security::$data['nonce'] .'" integrity="sha256-'. base64_encode($checksum) .'" crossorigin="anonymous">',
 					$style,
 					'</style>',
 				]);
@@ -284,7 +296,7 @@
 
 				// Prepare script tag
 				$javascript = implode(PHP_EOL, [
-					'<script nonce="'. self::$nonce .'" integrity="sha256-'. base64_encode($checksum) .'" crossorigin="anonymous">',
+					'<script nonce="'. security::$data['nonce'] .'" integrity="sha256-'. base64_encode($checksum) .'" crossorigin="anonymous">',
 					$javascript,
 					'</script>',
 				]) . PHP_EOL;
@@ -326,7 +338,7 @@
 				'foot_tags' => self::$foot_tags,
 				'javascript' => self::$javascript,
 				'important_notice' => settings::get('important_notice'),
-				'theme' => !empty($_COOKIE['theme']) && in_array($_COOKIE['theme'], ['light', 'dark']) ? $_COOKIE['theme'] : 'auto',
+				'theme' => !empty($_COOKIE['theme']) && in_array($_COOKIE['theme'], ['light', 'dark']) ? $_COOKIE['theme'] : null,
 			]);
 
 			// Prepare title
@@ -364,7 +376,7 @@
 			// Prepare JSON Schema
 			if (!empty(self::$schema)) {
 				$_layout->snippets['head_tags']['schema_json'] = implode('', [
-					'<script type="application/ld+json" nonce="'. self::$nonce .'">',
+					'<script type="application/ld+json" nonce="'. security::$data['nonce'] .'">',
 					f::format_json(self::$schema, false),
 					'</script>',
 				]);
@@ -396,7 +408,7 @@
 			// Prepare internal javascript
 			if (!empty(self::$javascript)) {
 				$_layout->snippets['foot_tags'][] = implode(PHP_EOL, [
-					'<script nonce="'. self::$nonce .'">',
+					'<script nonce="'. security::$data['nonce'] .'">',
 					implode(PHP_EOL . PHP_EOL, self::$javascript),
 					'</script>',
 				]);
@@ -467,9 +479,9 @@
 
 			foreach ($resources as $resource) {
 				if (preg_match('#^(app://|storage://|'. preg_quote(DOCUMENT_ROOT, '#') .')#', $resource) && is_file($resource)) {
-					$styles[] = '<link rel="stylesheet" integrity="sha256-'. base64_encode(hash_file('sha256', $resource, true)) .'" crossorigin="anonymous" href="'. self::href_rlink($resource) .'">';
+					$styles[] = '<link rel="stylesheet" nonce="'. security::$data['nonce'] .'" integrity="sha256-'. base64_encode(hash_file('sha256', $resource, true)) .'" crossorigin="anonymous" href="'. self::href_rlink($resource) .'">';
 				} else {
-					$styles[] = '<link rel="stylesheet" href="'. self::href_link($resource) .'">';
+					$styles[] = '<link rel="stylesheet" nonce="'. security::$data['nonce'] .'" href="'. self::href_link($resource) .'">';
 				}
 			}
 
@@ -486,9 +498,9 @@
 
 			foreach ($resources as $resource) {
 				if (preg_match('#^(app://|storage://|'. preg_quote(DOCUMENT_ROOT, '#') .')#', $resource) && is_file($resource)) {
-					$scripts[] = '<script defer nonce="'. self::$nonce .'" integrity="sha256-'. base64_encode(hash_file('sha256', $resource, true)) .'" crossorigin="anonymous" src="'. self::href_rlink($resource) .'"></script>';
+					$scripts[] = '<script defer src="'. self::href_rlink($resource) .'" nonce="'. security::$data['nonce'] .'" integrity="sha256-'. base64_encode(hash_file('sha256', $resource, true)) .'" crossorigin="anonymous"></script>';
 				} else {
-					$scripts[] = '<script nonce="'. self::$nonce .'" src="'. self::href_link($resource) .'"></script>';
+					$scripts[] = '<script defer src="'. self::href_link($resource) .'" nonce="'. security::$data['nonce'] .'" cross-origin="anonymous"></script>';
 				}
 			}
 

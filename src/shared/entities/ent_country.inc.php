@@ -4,22 +4,22 @@
 		public $data;
 		public $previous;
 
-		public function __construct($country_code=null) {
+		public function __construct(string|null $country_code = null) {
 
-			if (!empty($country_code)) {
+			if ($country_code) {
 				$this->load($country_code);
 			} else {
 				$this->reset();
 			}
 		}
 
-		public function reset() {
+		public function reset(): void {
 
 			$this->data = [];
 
 			database::query(
 				"show fields from ". DB_PREFIX ."countries;"
-			)->each(function($field) {
+			)->each(function($field){
 				$this->data[$field['Field']] = database::create_variable($field);
 			});
 
@@ -28,9 +28,9 @@
 			$this->previous = $this->data;
 		}
 
-		public function load($country_code) {
+		public function load(string $country_code): void {
 
-			if (!preg_match('#^([0-9]+|[A-Z]{2,3}|[a-z ]{4,})$#i', $country_code)) {
+			if (!preg_match('#^(\d+|[A-Z]{2,3}|[a-z ]{4,})$#i', $country_code)) {
 				throw new Exception('Invalid country ('. $country_code .')');
 			}
 
@@ -38,18 +38,18 @@
 
 			$country = database::query(
 				"select * from ". DB_PREFIX ."countries
-				". (preg_match('#^[0-9]+$#', $country_code) ? "where id = ". (int)$country_code : "") ."
+				". (preg_match('#^\d+$#', $country_code) ? "where id = ". (int)$country_code : "") ."
 				". (preg_match('#^[A-Z]{2}$#i', $country_code) ? "where iso_code_2 = '". database::input(strtoupper($country_code)) ."'" : "") ."
 				". (preg_match('#^[A-Z]{3}$#i', $country_code) ? "where iso_code_3 = '". database::input(strtoupper($country_code)) ."'" : "") ."
 				". (preg_match('#^[a-z ]{4,}$#i', $country_code) ? "where (lower(name) = '". database::input(mb_strtolower($country_code)) ."' or lower(domestic_name) = '". database::input(mb_strtolower($country_code)) ."')" : "") ."
 				limit 1;"
 			)->fetch();
 
-			if ($country) {
-				$this->data = array_replace($this->data, array_intersect_key($country, $this->data));
-			} else {
+			if (!$country) {
 				throw new Exception('Could not find country ('. f::escape_html($country_code) .') in database.');
 			}
+
+			$this->data = array_replace($this->data, array_intersect_key($country, $this->data));
 
 			// Zones
 			$this->data['zones'] = database::query(
@@ -61,7 +61,7 @@
 			$this->previous = $this->data;
 		}
 
-		public function save() {
+		public function save(): void {
 
 			if (empty($this->data['status']) && $this->data['iso_code_2'] == settings::get('site_country_code')) {
 				throw new Exception(t('error_cannot_disable_site_country', 'You must change the site country before disabling it.'));
@@ -81,15 +81,17 @@
 				)
 				limit 1;"
 			)->num_rows) {
-				throw new Exception(t('error_language_conflict', 'The country conflicts another country in the database'));
+				throw new Exception(t('error_country_conflict', 'The country conflicts another country in the database'));
 			}
 
 			if (!$this->data['id']) {
+
 				database::query(
 					"insert into ". DB_PREFIX ."countries
 					(created_at)
 					values ('". ($this->data['created_at'] = date('Y-m-d H:i:s')) ."');"
 				);
+
 				$this->data['id'] = database::insert_id();
 			}
 
@@ -148,9 +150,9 @@
 			cache::clear_cache('countries');
 		}
 
-		public function delete() {
+		public function delete(): void {
 
-			if ($this->data['code'] == settings::get('site_country_code')) {
+			if ($this->data['iso_code_2'] == settings::get('site_country_code')) {
 				throw new Exception(t('error_cannot_delete_site_country', 'You must change the site country before it can be deleted.'));
 			}
 

@@ -58,7 +58,7 @@
 						and id != ". (int)$language->data['id'] ."
 						limit 1;"
 					)->num_rows) {
-						throw new Exception(t('error_domain_in_use_by_other_language', 'The domain name is already in use by another language.'));
+						throw new Exception(t('error_domain_in_use_by_other_language', 'The domain name is already in use by another domain name.'));
 					}
 				}
 			}

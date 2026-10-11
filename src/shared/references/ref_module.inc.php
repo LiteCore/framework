@@ -1,12 +1,10 @@
 <?php
 
-	// This class provides a reference wrapper for modules
 	class ref_module extends abs_reference_entity {
 
 		protected $_data = [];
 		protected $_object = null;
 
-		// Constructor initializes the module with it's ID and loads it's settings
 		function __construct(string $module_id) {
 
 			$this->_data['module_id'] = $module_id;

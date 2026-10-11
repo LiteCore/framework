@@ -1,5 +1,6 @@
 <?php
 
+	#[AllowDynamicProperties]
 	class job_mysql_optimizer extends abs_module {
 
 		public $id = __CLASS__;

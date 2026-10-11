@@ -6,6 +6,7 @@
 
 	set_time_limit(0);
 	ini_set('display_errors', 'on');
+	ini_set('display_startup_errors', 'on');
 
 	// Get all existing tables
 	$existing_tables = database::query(
@@ -13,49 +14,36 @@
 		where table_schema = '". DB_DATABASE ."';"
 	)->fetch_all('table_name');
 
-	// Lock all existing tables for write access during migration
-	database::query("LOCK TABLES ". implode(', ', array_map(function($table) {
-		return '`'. database::input($table) .'` WRITE';
-	}, $existing_tables)) .";");
-
-	register_shutdown_function(function() {
-		// Always release locks on shutdown, even on error
-		database::query('UNLOCK TABLES;');
-	});
-
 	try {
 
 		// Apply migration patches
 
-	$migrated = preg_split('#\R+#', @file_get_contents(__DIR__.'/../migrations/.migrated'));
+		$migrated = preg_split('#\R+#', @file_get_contents(__DIR__.'/../migrations/.migrated'));
 
-	$files = glob(__DIR__.'/../migrations/*.{php,sql}', GLOB_BRACE);
-	sort($files);
+		$files = glob(__DIR__.'/../migrations/*.{php,sql}', GLOB_BRACE);
+		sort($files);
 
-	foreach ($files as $file) {
+		foreach ($files as $file) {
 
-		$filename = pathinfo($file, PATHINFO_BASENAME);
-		$extension = pathinfo($filename, PATHINFO_EXTENSION);
+			$filename = pathinfo($file, PATHINFO_BASENAME);
+			$extension = pathinfo($filename, PATHINFO_EXTENSION);
 
-		if (in_array($filename, $migrated)) {
-			echo 'Skipping '. $filename . PHP_EOL;
-			continue;
-		}
+			if (in_array($filename, $migrated)) {
+				echo 'Skipping '. $filename . PHP_EOL;
+				continue;
+			}
 
-		echo 'Processing migration patch ' . $file . PHP_EOL;
+			echo 'Processing migration patch ' . $file . PHP_EOL;
 
-		switch (strtolower($extension)) {
+			switch (strtolower($extension)) {
 
-			case 'php':
+				case 'php':
 
-				include $file;
-				break;
+					include $file;
+					break;
 
-			case 'sql':
+				case 'sql':
 
-				try {
-
-					database::query("start transaction;");
 					$sql = file_get_contents($file);
 					$sql = preg_replace('#``(lchq|lc)_#', '`' . DB_PREFIX, $sql);
 					$sql = preg_split('#(^|\R)-- -----+(\R|$)#', $sql, -1, PREG_SPLIT_NO_EMPTY);
@@ -71,15 +59,15 @@
 						// Execute query
 						if ($query != '') {
 							echo 'Executing query...' . PHP_EOL;
-						database::query($query);
+							database::query($query);
+						}
 					}
-				}
 
-				break;
-		}
+					break;
+			}
 
 			// Mark migration patch as applied
-			file_put_contents('../migrations/.migrated', $filename . PHP_EOL, FILE_APPEND);
+			file_put_contents(__DIR__.'/../migrations/.migrated', $filename . PHP_EOL, FILE_APPEND);
 		}
 
 		## Table Structures #####
@@ -285,6 +273,13 @@
 						$column_name = $matches[1];
 
 						if (isset($table['columns'][$column_name])) {
+
+							$column_exists_in_db = database::query(
+								"SHOW COLUMNS FROM `". database::input($table['name']) ."`
+								LIKE '". database::input($column_name) ."';"
+							)->num_rows;
+
+							if (!$column_exists_in_db) continue;
 
 							$column_definition = $table['columns'][$column_name];
 							$default_literal = isset($column_definition['default']) ? trim($column_definition['default']) : null;

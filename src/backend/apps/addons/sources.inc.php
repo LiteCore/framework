@@ -5,7 +5,7 @@
 	try {
 
 		if (empty($_GET['pattern'])) {
-			throw new Exception('Missing file');
+			throw new Exception('Missing file pattern');
 		}
 
 		$results = [];
@@ -28,7 +28,9 @@
 			$relative_path = f::file_relative_path($file);
 
 			foreach ($skip_list as $pattern) {
-				if (preg_match($pattern, $relative_path)) continue 2;
+				if (preg_match($pattern, $relative_path)) {
+					continue 2;
+				}
 			}
 
 			$results[f::file_relative_path($file)] = file_get_contents($file);
@@ -38,6 +40,6 @@
 		$results = [];
 	}
 
-	header('Content-Type: application/json');
-	echo json_encode($results, JSON_UNESCAPED_SLASHES);
+	header('Content-Type: application/json; charset='. mb_http_output());
+	echo f::format_json($results);
 	exit;

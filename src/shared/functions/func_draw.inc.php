@@ -1,17 +1,31 @@
 <?php
 
-
-
 	function draw_element(string $tag, array $attributes=[], string $content=''): string {
 
 		if (is_array($attributes)) {
-			$attributes = implode(' ', array_map(function($key, $value) {
-				if ($value == '') {
+			$parts = array_map(function($key, $value) {
+
+				$boolean_attributes = [
+					'allowfullscreen', 'async', 'autofocus', 'autoplay', 'checked', 'controls', 'default',
+					'defer', 'disabled', 'formnovalidate', 'hidden', 'inert', 'ismap', 'itemscope',
+					'loop', 'multiple', 'muted', 'nomodule', 'novalidate', 'open', 'playsinline',
+					'readonly', 'required', 'reversed', 'selected',
+				];
+
+				if (in_array(strtolower((string)$key), $boolean_attributes, true)) {
+
+					if ($value === false || $value === null) {
+						return '';
+					}
+
 					return $key;
 				} else {
 					return $key .'="'. f::escape_attr($value) .'"';
 				}
-			}, array_keys($attributes), $attributes));
+
+			}, array_keys($attributes), $attributes);
+
+			$attributes = implode(' ', array_filter($parts, fn($p) => $p !== ''));
 		}
 
 		if (in_array($tag, ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])) {
@@ -32,33 +46,35 @@
 		return '<'. $tag . ($attributes ? ' ' . $attributes : '') .'>'. $content .'</'. $tag .'>';
 	}
 
-	function draw_fonticon(string $icon, string $parameters=''): string {
+	function draw_fonticon(string $icon, array|string $attributes=[]): string {
 
 		if (!$icon) {
 			return '';
 		}
 
+		$attributes = is_array($attributes) ? $attributes : f::form_attributes($attributes);
+
 		switch(true) {
 
 			// Graphics elements
 			case (preg_match('#\.(avif|gif|jpe?g|png|webp|svg)$#', $icon)):
-				return '<img class="icon" src="'. document::href_rlink($icon) .'"'. ($parameters ? ' ' . $parameters : '') .'>';
+				return draw_element('img', ['class' => 'icon', 'src' => document::rlink($icon), ...$attributes]);
 
 			// LiteCore Fonticons
 			case (preg_match('#^icon-#', $icon)):
-				return '<i class="'. $icon .'"'. ($parameters ? ' ' . $parameters : '') .'></i>';
+				return draw_element('i', ['class' => 'icon '. $icon, ...$attributes]);
 
 			// Bootstrap Icons
 			case (preg_match('#^bi-#', $icon)):
 				document::$head_tags['bootstrap-icons'] = '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">';
-				return '<i class="bi '. $icon .'"'. ($parameters ? ' ' . $parameters : '') .'></i>';
+				return draw_element('i', ['class' => 'bi '. $icon, ...$attributes]);
 
 			// Fontawesome 4
 			case (preg_match('#^fa-#', $icon)):
 				trigger_error('Fontawesome 4 icon `'. f::escape_html($icon) .'` is deprecated. Please use Fontawesome 5 instead.', E_USER_DEPRECATED);
 				document::$head_tags['fontawesome4'] = '<link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/v4-shims.css">';
 				document::$head_tags['fontawesome5'] = '<link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.15.4/css/all.css">';
-				return '<i class="fa '. $icon .'"'. ($parameters ? ' ' . $parameters : '') .'></i>';
+				return draw_element('i', ['class' => 'fa '. $icon, ...$attributes]);
 
 			// Fontawesome 7
 			case (substr($icon, 0, 6) == 'fa fa-'):
@@ -66,97 +82,100 @@
 			case (substr($icon, 0, 7) == 'fab fa-'):
 			case (substr($icon, 0, 7) == 'fas fa-'):
 				document::$foot_tags['fontawesome7'] = '<script src="https://use.fontawesome.com/releases/v7.1.0/js/all.js" crossorigin="anonymous"></script>';
-				return '<i class="'. $icon .'"'. (!empty($parameters) ? ' ' . $parameters : null) .'></i>';
+				return draw_element('i', ['class' => $icon, ...$attributes]);
 
 			// Foundation
 			case (preg_match('#^fi-#', $icon)):
 				document::$head_tags['foundation-icons'] = '<link rel="stylesheet" href="https://cdn.jsdelivr.net/foundation-icons/latest/foundation-icons.min.css">';
-				return '<i class="'. $icon .'"'. ($parameters ? ' ' . $parameters : '') .'></i>';
+				return draw_element('i', ['class' => $icon, ...$attributes]);
 
 			// Ion Icons
 			case (preg_match('#^ion-#', $icon)):
 				document::$head_tags['ionicons'] = '<link rel="stylesheet" href="https://cdn.jsdelivr.net/ionicons/latest/css/ionicons.min.css">';
-				return '<i class="'. $icon .'"'. ($parameters ? ' ' . $parameters : '') .'></i>';
+				return draw_element('i', ['class' => $icon, ...$attributes]);
 
 			// Material Design Icons
 			case (preg_match('#^mdi-#', $icon)):
 				document::$head_tags['material-design-icons'] = '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font/css/materialdesignicons.min.css">';
-				return '<i class="mdi '. $icon .'"'. ($parameters ? ' ' . $parameters : '') .'></i>';
+				return draw_element('i', ['class' => 'mdi '. $icon, ...$attributes]);
 		}
 
-		switch ($icon) {
-			case 'add':         return draw_fonticon('icon-plus');
-			case 'cancel':      return draw_fonticon('icon-times');
-			case 'create':      return draw_fonticon('icon-square-pen');
-			case 'company':     return draw_fonticon('icon-building', 'style="color: #888;"');
-			case 'delete':      return draw_fonticon('icon-trash');
-			case 'download':    return draw_fonticon('icon-download');
-			case 'edit':        return draw_fonticon('icon-pen');
-			case 'failed':      return draw_fonticon('icon-times', 'style="color: #c00;"');
-			case 'false':       return draw_fonticon('icon-times', 'style="color: #c00;"');
-			case 'female':      return draw_fonticon('icon-female', 'style="color: #e77be9;"');
-			case 'folder':      return draw_fonticon('icon-folder', 'style="color: #cc6;"');
-			case 'folder-open': return draw_fonticon('icon-folder-open', 'style="color: #cc6;"');
-			case 'group':       return draw_fonticon('icon-group', 'style="color: #888;"');
-			case 'remove':      return draw_fonticon('icon-times', 'style="color: #c33;"');
-			case 'male':        return draw_fonticon('icon-male', 'style="color: #0a94c3;"');
-			case 'move-up':     return draw_fonticon('icon-arrow-up', 'style="color: #39c;"');
-			case 'move-down':   return draw_fonticon('icon-arrow-down', 'style="color: #39c;"');
-			case 'ok':          return draw_fonticon('icon-check', 'style="color: #8c4;"');
-			case 'on':          return draw_fonticon('icon-bullet', 'style="color: #8c4;"');
-			case 'off':         return draw_fonticon('icon-bullet', 'style="color: #f64;"');
-			case 'print':       return draw_fonticon('icon-print', 'style="color: #ded90f;"');
-			case 'remove':      return draw_fonticon('icon-times', 'style="color: #c00;"');
-			case 'secure':      return draw_fonticon('icon-lock');
-			case 'semi-off':    return draw_fonticon('icon-bullet', 'style="color: #ded90f;"');
-			case 'save':        return draw_fonticon('icon-memory-card');
-			case 'send':        return draw_fonticon('icon-paper-plane');
-			case 'success':     return draw_fonticon('icon-check', 'style="color: #8c4;"');
-			case 'true':        return draw_fonticon('icon-check', 'style="color: #8c4;"');
-			case 'user':        return draw_fonticon('icon-user', 'style="color: #888;"');
-			case 'warning':     return draw_fonticon('icon-exclamation-triangle', 'style="color: #c00;"');
-			default: trigger_error('Unknown font icon ('. $icon .')', E_USER_WARNING); return false;
-		}
+		return match($icon) {
+			'add'         => draw_fonticon('icon-plus'),
+			'cancel'      => draw_fonticon('icon-times'),
+			'create'      => draw_fonticon('icon-square-pen'),
+			'company'     => draw_fonticon('icon-building', 'style="color: #888;"'),
+			'delete'      => draw_fonticon('icon-trash'),
+			'download'    => draw_fonticon('icon-download'),
+			'edit'        => draw_fonticon('icon-pen'),
+			'failed'      => draw_fonticon('icon-times', 'style="color: #c00;"'),
+			'false'       => draw_fonticon('icon-times', 'style="color: #c00;"'),
+			'female'      => draw_fonticon('icon-female', 'style="color: #e77be9;"'),
+			'folder'      => draw_fonticon('icon-folder', 'style="color: #cc6;"'),
+			'folder-open' => draw_fonticon('icon-folder-open', 'style="color: #cc6;"'),
+			'group'       => draw_fonticon('icon-group', 'style="color: #888;"'),
+			'remove'      => draw_fonticon('icon-times', 'style="color: #c33;"'),
+			'male'        => draw_fonticon('icon-male', 'style="color: #0a94c3;"'),
+			'move-up'     => draw_fonticon('icon-arrow-up', 'style="color: #39c;"'),
+			'move-down'   => draw_fonticon('icon-arrow-down', 'style="color: #39c;"'),
+			'ok'          => draw_fonticon('icon-check', 'style="color: #8c4;"'),
+			'on'          => draw_fonticon('icon-bullet', 'style="color: #8c4;"'),
+			'off'         => draw_fonticon('icon-bullet', 'style="color: #f64;"'),
+			'print'       => draw_fonticon('icon-print', 'style="color: #ded90f;"'),
+			'remove'      => draw_fonticon('icon-times', 'style="color: #c00;"'),
+			'secure'      => draw_fonticon('icon-lock'),
+			'semi-off'    => draw_fonticon('icon-bullet', 'style="color: #ded90f;"'),
+			'save'        => draw_fonticon('icon-memory-card'),
+			'send'        => draw_fonticon('icon-paper-plane'),
+			'success'     => draw_fonticon('icon-check', 'style="color: #8c4;"'),
+			'true'        => draw_fonticon('icon-check', 'style="color: #8c4;"'),
+			'user'        => draw_fonticon('icon-user', 'style="color: #888;"'),
+			'warning'     => draw_fonticon('icon-exclamation-triangle', 'style="color: #c00;"'),
+		};
+
+		trigger_error('Unknown font icon ('. $icon .')', E_USER_WARNING);
+
+		return '';
 	}
 
-	function draw_image($image, $width=null, $height=null, $clipping='fit', $parameters='') {
+	function draw_image(string $image, int|null $width=null, int|null $height=null, string $clipping='fit', array|string $attributes=[]): string {
+
+		$attributes = is_array($attributes) ? $attributes : f::form_attributes($attributes);
 
 		if ($width && $height) {
-			if (preg_match('#style="#', $parameters)) {
-				$parameters = preg_replace('#style="(.*?)"#', 'style="$1 aspect-ratio: '. f::image_aspect_ratio($width, $height) .';"', $parameters);
+			if (preg_match('#style="#', $attributes)) {
+				$attributes = preg_replace('#style="(.*?)"#', 'style="$1 aspect-ratio: '. f::image_aspect_ratio($width, $height) .';"', $attributes);
 			} else {
-				$parameters .= ' style="aspect-ratio: '. f::image_aspect_ratio($width, $height) .';"';
+				$attributes .= ' style="aspect-ratio: '. f::image_aspect_ratio($width, $height) .';"';
 			}
 		}
 
-		return '<img '. (!preg_match('#class="([^"]+)?"#', $parameters) ? ' class="'. f::escape_attr($clipping) .'"' : '') .' src="'. document::href_rlink($image) .'" '. ($parameters ? ' '. $parameters : '') .'>';
+		return draw_element('img', ['class' => $clipping, 'src' => document::rlink($image), ...$attributes]);
 	}
 
-	function draw_script($src) {
+	function draw_script(string $src): string {
 
 		if (preg_match('#^(app|storage)://#', $src)) {
-			$tag = '<script defer integrity="sha256-'. base64_encode(hash_file('sha256', $src, true)) .'" src="'. document::href_rlink($src) .'"></script>';
-		} else {
-			$tag = '<script src="'. document::href_link($src) .'">'. $content .'</script>';
+			$checksum = base64_encode(hash_file('sha256', $src, true));
+			return draw_element('script', ['src' => document::href_rlink($src), 'defer' => true, 'nonce' => security::$data['nonce'], 'integrity' => 'sha256-'. $checksum,]);
 		}
 
-		return $tag;
+		return draw_element('script', ['src' => document::href_link($src), 'defer' => true, 'nonce' => security::$data['nonce']], $content);
 	}
 
-	function draw_style($href) {
+	function draw_style(string $href): string {
 
 		if (preg_match('#^(app|storage)://#', $href)) {
-			$tag = '<link rel="stylesheet" integrity="sha256-'. base64_encode(hash_file('sha256', $href, true)) .'" href="'. document::href_rlink($href) .'">';
-		} else {
-			$tag = '<link rel="stylesheet" href="'. document::href_link($href) .'">';
+			$checksum = base64_encode(hash_file('sha256', $href, true));
+			return draw_element('link', ['rel' => 'stylesheet', 'href' => document::href_rlink($href), 'nonce' => security::$data['nonce'], 'integrity' => 'sha256-'. $checksum, ]);
 		}
 
-		return $tag;
+		return draw_element('link', ['rel' => 'stylesheet', 'href' => document::href_link($href), 'nonce' => security::$data['nonce']]);
 	}
 
-	function draw_thumbnail($image, $width=0, $height=0, $clipping='fit', $parameters='') {
+	function draw_thumbnail(string $image, int $width=0, int $height=0, string $clipping='fit', array|string $attributes=[]): string {
 
-		if (!is_file($image)) {
+		if (!$image || !is_file($image)) {
 			$image = 'storage://images/no_image.png';
 		}
 
@@ -172,12 +191,14 @@
 			default => (new ent_image($image))->aspect_ratio
 		};
 
+		$attributes = is_array($attributes) ? $attributes : f::form_attributes($attributes);
+
 		if (!$width) {
 			[$width, $height] = f::image_scale_by_height($height, $target_ratio);
 		}
 
 		if (!$height) {
-			[$width, $height] = f::image_scale_by_height($width, $target_ratio);
+			[$width, $height] = f::image_scale_by_width($width, $target_ratio);
 		}
 
 		if (empty($aspect_ratio)) {
@@ -195,19 +216,25 @@
 		$thumbnail_2x = f::image_thumbnail($image, $width*2, $height*2);
 
 		if ($width && $height) {
-			if (preg_match('#style="#', $parameters)) {
-				$parameters = preg_replace('#style="(.*?)"#', 'style="$1 aspect-ratio: '. $aspect_ratio .';"', $parameters);
+			if (!empty($attributes['style'])) {
+				$attributes['style'] .= ' aspect-ratio: '. $aspect_ratio .';';
 			} else {
-				$parameters .= ' style="aspect-ratio: '. $aspect_ratio .';"';
+				$attributes['style'] = 'aspect-ratio: '. $aspect_ratio .';';
 			}
 		}
 
-		return '<img '. (!preg_match('#class="([^"]+)?"#', $parameters) ? ' class="thumbnail '. f::escape_attr($clipping) .'"' : '') .' src="'. document::href_rlink($thumbnail) .'" srcset="'. document::href_rlink($thumbnail) .' 1x, '. document::href_rlink($thumbnail_2x) .' 2x"'. ($parameters ? ' '. $parameters : '') .'>';
+		return draw_element('img', [
+			'class' => 'thumbnail '. f::escape_attr($clipping),
+			'src' => document::href_rlink($thumbnail),
+			'srcset' => document::href_rlink($thumbnail) .' 1x, '. document::href_rlink($thumbnail_2x) .' 2x',
+			...$attributes,
+		]);
 	}
 
-	function draw_lightbox(string $selector='', array $parameters=[]): void {
 
-		if (!$selector && !$parameters) return;
+	function draw_lightbox(string $selector='', array $attributes=[]): void {
+
+		if (!$selector && !$attributes) return;
 
 		if (preg_match('#^(https?:)?//#', $selector)) {
 			$js = ['$.litebox(\''. $selector .'\', {'];
@@ -219,8 +246,8 @@
 			$js = ['$.litebox({'];
 		}
 
-		foreach ($parameters as $key => $value) {
-			switch (gettype($parameters[$key])) {
+		foreach ($attributes as $key => $value) {
+			switch (gettype($attributes[$key])) {
 
 				case 'NULL':
 					$js[] = '  '. $key .': null,';
@@ -275,7 +302,13 @@
 			document::$head_tags['prerender'] = '<link rel="prerender" href="'. document::href_link($_SERVER['REQUEST_URI'], ['page' => $_GET['page']+1]) .'">';
 		}
 
-		$pagination = new ent_view('app://frontend/template/partials/pagination.inc.php');
+		if (isset(route::$selected['endpoint']) && route::$selected['endpoint'] == 'backend') {
+			$pagination = new ent_view('app://backend/template/partials/pagination.inc.php');
+		} else {
+			$pagination = new ent_view('app://frontend/template/partials/pagination.inc.php');
+		}
+
+		$pagination->snippets['items'] = [];
 
 		$pagination->snippets['items'][] = [
 			'page' => $_GET['page']-1,

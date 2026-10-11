@@ -25,6 +25,7 @@
 
 				default:
 					trigger_error('Unknown array property ('.$name.')', E_USER_WARNING);
+					return null;
 			}
 		}
 

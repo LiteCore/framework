@@ -4,12 +4,20 @@
 
 	// General
 	$output['general'] = [
-		file_get_contents('storage://robots.txt'),
-		'',
 		'User-agent: *',
-		'Disallow: /cache/*',
+		'Allow: /',
 		'Disallow: /storage/cache/*',
+		'Disallow: /account/*',
 	];
+
+	$output['amazonbot'] = [
+		'User-agent: Amazonbot',
+		'User-agent: Amzn-SearchBot',
+		'Disallow: /',
+	];
+
+	// Crawl delay
+	$output['Crawl-delay'] = 'Crawl-delay: 2';
 
 	// Sitemap
 	$output['sitemap'] = 'Sitemap: '. document::ilink('sitemap.xml');

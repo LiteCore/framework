@@ -22,7 +22,7 @@
 				"select count(*) as num_attempts from ". DB_PREFIX ."rate_limiting
 				where action = 'login_failed'
 				and ip_address = '". database::input($_SERVER['REMOTE_ADDR']) ."'
-				and created_at >= '". date('Y-m-d H:i:s', strtotime('-5 minutes')) ."'"
+				and created_at >= '". date('Y-m-d H:i:s', strtotime('-5 minutes')) ."';"
 			)->fetch('num_attempts') > 3) {
 				throw new Exception(t('error_too_many_attempts', 'Too many failed attempts. Please try again later.'));
 			}

@@ -71,7 +71,7 @@
 			if (!$collation) $collation = 'utf8mb4_general_ci';
 			self::query("SET NAMES ". self::input(strtok($collation, '_')) ." COLLATE ". self::input($collation) .";", $link);
 
-			// Set time zone for current session
+			// Set time zone for current session (Timezones are not always available, so use offset)
 			if ($timezone = ini_get('date.timezone')) {
 				$datetime = new \DateTime('now', new \DateTimezone($timezone));
 				self::query("SET time_zone = '". self::input($datetime->format('P')) ."';", $link);
@@ -120,6 +120,38 @@
 			}
 
 			return $errors;
+		}
+
+		public static function insert(string $table_name, array $data, string $link='default'): database_result|bool {
+			return self::query(
+				"insert into `". database::identifier(DB_PREFIX . $table_name) ."`
+				(`". implode("`, `", array_map(fn($column) => str_replace('`', '``', $column), array_keys($data))) ."`)
+				values ('". implode("', '", array_map(fn($value) => self::input($value), $data)) ."');"
+			);
+		}
+
+		public static function update(string $table_name, array $data, array $where, string $link='default'): database_result|bool {
+
+			$schema = self::schema($table_name);
+
+			$quote = function($column, $value) use ($schema) {
+
+			  if ($value != '') {
+					return "'". self::input($value) ."'";
+				}
+
+				if (!empty($schema[$column]['nullable'])) {
+					return 'null';
+				}
+
+				return '';
+			};
+
+			return self::query(
+				"update `". database::identifier(DB_PREFIX . $table_name) ."`
+				set ". implode(", ", array_map($quote, array_keys($data), $data)) ."
+				". ($where ? "where $where" : "") .";"
+			);
 		}
 
 		public static function query(string $sql, string $link='default'): database_statement|bool {
@@ -297,11 +329,15 @@
 			if (is_string($field)) {
 				$field = [
 					'Type' => $field,
-					'Default' => null,
+					'Default' => 'null',
 				];
 			}
 
-			if (!empty($field['Default'])) {
+			if (isset($field['Null']) && filter_var($field['Null'], FILTER_VALIDATE_BOOLEAN) && $field['Default'] === null) {
+				return null;
+			}
+
+			if (isset($field['Default'])) {
 				switch (true) {
 
 					case (preg_match('#^null$#i', $field['Default'])):
@@ -356,8 +392,6 @@
 			)->fetch_all();
 		}
 
-		// Clear the schema cache (e.g. after schema migration). Optional — schema is
-		// process-local anyway and resets on FPM worker recycle.
 		public static function clear_schema_cache(string|null $table=null): void {
 			if ($table) {
 				unset(self::$_schemas[$table]);
@@ -419,38 +453,24 @@
 			return $input;
 		}
 
-		/**
-		 * Validate a string for safe use as a backtick-quoted SQL identifier
-		 * (column or table base name). Unlike input(), which escapes string
-		 * literals, there is no portable way to escape inner backticks, so
-		 * the helper rejects anything outside the set A-Z / a-z / 0-9 / _ / -.
-		 *
-		 * Hyphen is included because BCP-47 locale codes ("zh-cn", "pt-br")
-		 * are valid inside MySQL backticks and LiteCart accepts them in the
-		 * language-create form. Everything else stays out so that semicolons,
-		 * quotes, whitespace and null bytes cannot leak through.
-		 *
-		 * Optional allowlist: when provided, the name must also be a member
-		 * of that list. Use it to pin to e.g. configured language codes:
-		 *     database::identifier($code, array_keys(language::$languages))
-		 *
-		 * Throws InvalidArgumentException on rejection. Callers catch this
-		 * and translate to a 400-level response or a skip-with-warning,
-		 * depending on whether the input came from a request or from the DB.
-		 */
-		public static function identifier($name, $allowlist = null) {
+		// Check dynamic identifiers
+		public static function identifier(array|string $identifiers, array $allowlist=[]): string {
 
-			if (!is_string($name) || !preg_match('#^[A-Za-z0-9_-]+$#', $name)) {
-				throw new InvalidArgumentException('Invalid SQL identifier');
+			if (!is_array($identifiers)) {
+				$identifiers = [$identifiers];
 			}
 
-			if ($allowlist !== null) {
-				if (!is_array($allowlist) || !in_array($name, $allowlist, true)) {
-					throw new InvalidArgumentException('SQL identifier not in allowlist');
+			foreach ($identifiers as $identifier) {
+				if (!preg_match('#^[A-Za-z0-9_-]+$#', $identifier)) {
+					throw new \InvalidArgumentException('Invalid SQL identifier');
+				}
+
+				if ($allowlist && !in_array($identifier, $allowlist, true)) {
+					throw new \InvalidArgumentException('SQL identifier not in allowlist');
 				}
 			}
 
-			return $name;
+			return reset($identifiers);
 		}
 	}
 

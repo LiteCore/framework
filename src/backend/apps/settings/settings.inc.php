@@ -2,6 +2,22 @@
 
 	administrator::require_login();
 
+	// The settings table has no datatype column, the type is carried by the
+	// function name such as toggle() or number()
+	$setting_datatype = function($function) {
+
+		if (!preg_match('#^(\w+)#', (string)$function, $matches)) {
+			return 'string';
+		}
+
+		return match($matches[1]) {
+			'toggle' => 'boolean',
+			'number' => 'number',
+			'float', 'percent' => 'decimal',
+			default => str_starts_with($matches[1], 'regional_') ? 'array' : 'string',
+		};
+	};
+
 	document::$title[] = t('title_settings', 'Settings');
 
 	breadcrumbs::add(t('title_settings', 'Settings'), document::ilink());
@@ -30,32 +46,41 @@
 					throw new Exception(t('error_cannot_set_empty_value_for_setting', 'You cannot set an empty value for this setting'));
 				}
 
-				switch ($setting['datatype']) {
+				switch ($setting_datatype($setting['function'])) {
 
 					case 'boolean':
-						$value = (int)$_POST['settings'][$key];
+					case 'bool':
+						$value = !empty($_POST['settings'][$key]) ? '1' : '0';
 						break;
 
 					case 'csv':
 						$value = implode(',', array_map(function($value){
 							return preg_match('#", \R#', $value) ? '"' . str_replace('"', '""', $value) . '"' : $value;
-						}, $_POST['settings'][$key]));
+						}, (array)($_POST['settings'][$key] ?? [])));
 						break;
 
 					case 'array':
-						$value = json_encode($_POST['settings'][$key], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+						$value = json_encode((array)($_POST['settings'][$key] ?? []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 						break;
 
 					case 'json':
-						$value = (string)$_POST['settings'][$key];
+						$value = (string)($_POST['settings'][$key] ?? '');
 						break;
 
 					case 'number':
-						$value = (int)$_POST['settings'][$key];
+					case 'integer':
+						$value = (int)($_POST['settings'][$key] ?? 0);
 						break;
 
 					case 'decimal':
-						$value = (float)$_POST['settings'][$key];
+					case 'float':
+					case 'double':
+						$value = (float)($_POST['settings'][$key] ?? 0);
+						break;
+
+					case 'string':
+					default:
+						$value = (string)($_POST['settings'][$key] ?? '');
 						break;
 				}
 
@@ -104,7 +129,7 @@
 		"select * from ". DB_PREFIX ."settings
 		where `group_key` = '". database::input($settings_group['key']) ."'
 		order by priority, `key` asc;"
-	)->fetch_page(function($setting){
+	)->fetch_page(function($setting) use ($setting_datatype){
 
 		// Set Display Value
 		switch (true) {
@@ -113,7 +138,7 @@
 				$setting['display_value'] = '****************';
 				break;
 
-				case (preg_match('#^order_status$#', $setting['function'])):
+				case (preg_match('#^order_status\b#', $setting['function'])):
 				$setting['display_value'] = $setting['value'] ? reference::order_status($setting['value'])->name : '';
 				break;
 
@@ -126,7 +151,7 @@
 				$setting['display_value'] = isset($setting['value'][language::$selected['code']]) ? $setting['value'][language::$selected['code']] : '';
 				break;
 
-				case (preg_match('#^toggle$#', $setting['function'])):
+				case (preg_match('#^toggle\b#', $setting['function'])):
 				if (in_array($setting['value'], ['1', 'active', 'enabled', 'on', 'true', 'yes'])) {
 					$setting['display_value'] = t('title_true', 'True');
 				} else if (in_array(($setting['value']), ['', '0', 'inactive', 'disabled', 'off', 'false', 'no'])) {
@@ -136,7 +161,7 @@
 
 			default:
 
-				switch ($setting['datatype']) {
+				switch ($setting_datatype($setting['function'])) {
 
 					case 'array':
 					case 'json':
@@ -152,7 +177,7 @@
 		}
 
 		// Set HTTP POST Value
-		switch ($setting['datatype']) {
+		switch ($setting_datatype($setting['function'])) {
 
 			case 'boolean':
 				$_POST['settings'][$setting['key']] = !empty($setting['value']) ? '1' : '0';

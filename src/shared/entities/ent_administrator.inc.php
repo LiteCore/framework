@@ -4,7 +4,7 @@
 		public $data;
 		public $previous;
 
-		public function __construct($id=null) {
+		public function __construct(int|string|null $id = null) {
 
 			if ($id) {
 				$this->load($id);
@@ -13,7 +13,7 @@
 			}
 		}
 
-		public function reset() {
+		public function reset(): void {
 
 			$this->data = [];
 
@@ -24,11 +24,13 @@
 			});
 
 			$this->data['permissions'] = [];
+			$this->data['known_ips'] = [];
+			$this->data['known_fingerprints'] = [];
 
 			$this->previous = $this->data;
 		}
 
-		public function load($id) {
+		public function load(int|string $id): void {
 
 			if (!preg_match('#(^\d+$|^[0-9a-zA-Z_]$|@)#', $id)){
 				throw new Exception('Invalid administrator (ID: '. $id .')');
@@ -50,12 +52,14 @@
 
 			$this->data = array_replace($this->data, array_intersect_key($administrator, $this->data));
 
-			$this->data['permissions'] = !empty($this->data['permissions']) ? json_decode($this->data['permissions'], true) : [];
+			$this->data['permissions'] = $this->data['permissions'] ? json_decode($this->data['permissions'], true) : [];
+			$this->data['known_ips'] = f::string_split($this->data['known_ips']);
+			$this->data['known_fingerprints'] = f::string_split($this->data['known_fingerprints']);
 
 			$this->previous = $this->data;
 		}
 
-		public function save() {
+		public function save(): void {
 
 			if (database::query(
 				"select id from ". DB_PREFIX ."administrators
@@ -80,6 +84,8 @@
 				$this->data['id'] = database::insert_id();
 			}
 
+			$this->data['permissions'] = f::array_filter_recursive($this->data['permissions']);
+
 			database::query(
 				"update ". DB_PREFIX ."administrators
 				set status = ". (!empty($this->data['status']) ? 1 : 0) .",
@@ -87,8 +93,9 @@
 					firstname = '". database::input($this->data['firstname']) ."',
 					lastname = '". database::input($this->data['lastname']) ."',
 					email = '". database::input(strtolower($this->data['email'])) ."',
-					permissions = '". database::input(f::format_json($this->data['permissions'])) ."',
+					permissions = '". database::input(f::format_json($this->data['permissions'] ?: [])) ."',
 					two_factor_auth = ". (!empty($this->data['two_factor_auth']) ? 1 : 0) .",
+					display_errors = ". (!empty($this->data['display_errors']) ? 1 : 0) .",
 					valid_from = ". (empty($this->data['valid_from']) ? "null" : "'". date('Y-m-d H:i:s', strtotime($this->data['valid_from'])) ."'") .",
 					valid_to = ". (empty($this->data['valid_to']) ? "null" : "'". date('Y-m-d H:i:s', strtotime($this->data['valid_to'])) ."'") .",
 					updated_at = '". ($this->data['updated_at'] = date('Y-m-d H:i:s')) ."'
@@ -101,7 +108,7 @@
 			cache::clear_cache('administrators');
 		}
 
-		public function set_password($password) {
+		public function set_password(string $password): void {
 
 			if (!$this->data['id']) {
 				$this->save();
@@ -117,7 +124,7 @@
 			$this->previous['password_hash'] = $this->data['password_hash'];
 		}
 
-		public function delete() {
+		public function delete(): void {
 
 			database::query(
 				"delete from ". DB_PREFIX ."administrators

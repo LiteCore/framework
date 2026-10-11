@@ -16,25 +16,25 @@
 				case 'warnings':
 					echo implode(PHP_EOL, [
 						'<div class="notice notice-warning">'
-						 . '  '. f::draw_fonticon('icon-exclamation-triangle') . ' ' . $notice
-						 . '<a href="#" class="close" data-dismiss="notice">&times;</a>'
-						 . '</div>',
+						'	'. f::draw_fonticon('icon-exclamation-triangle') . ' ' . $notice
+						'	<a href="#" class="close" data-dismiss="notice">&times;</a>'
+						'	</div>',
 					]);
 					break;
 
 				case 'notices':
 					echo implode(PHP_EOL, [
-						'<div class="notice notice-info">',
-						'  '. f::draw_fonticon('icon-info') . ' ' . $notice,
-						'  <a href="#" class="close" data-dismiss="notice">&times;</a>',
+						'<div class="notice notice-default">',
+						'	'. f::draw_fonticon('icon-info') . ' ' . $notice,
+						'	<a href="#" class="close" data-dismiss="notice">&times;</a>',
 						'</div>',
 					]);
 					break;
 
 				case 'success':
 					echo implode(PHP_EOL, ['<div class="notice notice-success">',
-						'  '. f::draw_fonticon('icon-check') . ' ' . $notice,
-						'  <a href="#" class="close" data-dismiss="notice">&times;</a>',
+						'	'. f::draw_fonticon('icon-check') . ' ' . $notice,
+						'	<a href="#" class="close" data-dismiss="notice">&times;</a>',
 						'</div>',
 					]);
 					break;
@@ -48,7 +48,7 @@
 	setTimeout(function(){
 		$('#notices').fadeOut();
 	}, 20e3);
-	$('.notice [data-dismiss="notice"]').click(function(){
+	$('.notice [data-dismiss="notice"]').on('click', function(){
 		$(this).parent().slideUp();
 	});
 </script>

@@ -1,5 +1,5 @@
 /*!
-	LiteCore v1.0.0 - Lightweight website core framework built with PHP, jQuery and HTML.
+	LiteCore v1.0.0 - Lightweight website core framework built with PHP and HTML.
 	Link: https://www.litecore.dev/
 	License: CC-BY-ND-4.0
 	Author: T. Almroth

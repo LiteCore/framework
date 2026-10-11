@@ -134,7 +134,7 @@
 
 		$button = match($name) {
 			'cancel' => f::form_button('cancel', t('title_cancel', 'Cancel'), 'button', ['onclick' => 'history.go(-1);'] + $attributes, 'cancel'),
-			'delete' => f::form_button('delete', t('title_delete', 'Delete'), 'submit', ['formnovalidate' => true, 'class' => 'btn btn-danger', 'onclick' => 'if (!confirm(&quot;'. t('text_are_you_sure', 'Are you sure?') .'&quot;)) return false;'] + $attributes, 'delete'),
+			'delete' => f::form_button('delete', t('title_delete', 'Delete'), 'submit', ['formnovalidate' => true, 'class' => 'btn btn-danger', 'onclick' => 'if (!confirm("' . t('text_are_you_sure', 'Are you sure?').'")) return false;'] + $attributes, 'delete'),
 			'enable' => f::form_button('enable', t('title_enable', 'Enable'), 'submit', $attributes, 'on'),
 			'disable' => f::form_button('disable', t('title_disable', 'Disable'), 'submit', $attributes, 'off'),
 			'move-up' => f::form_button('move_up', t('title_move_up', 'Move Up'), 'button', ['class' => 'btn btn-default'] + $attributes, 'move-up'),
@@ -145,16 +145,16 @@
 			'remove-sm' => f::form_button('remove', '', 'button', ['title' => t('title_remove', 'Remove'), 'class' => 'btn btn-default btn-sm'] + $attributes, 'remove'),
 			'save' => f::form_button('save', t('title_save', 'Save'), 'submit', ['class' => 'btn btn-success'] + $attributes, 'save'),
 			'quicksave' => implode(PHP_EOL, [
-					'<div class="btn-group">',
+				'<div class="btn-group">',
 				'	'. f::form_button('quicksave', ['true', ''], 'submit', ['class' => 'btn btn-success btn-icon', 'title' => t('title_quicksave', 'Quicksave'), 'style' => 'padding-left: .75em; padding-right: .75em;'] + $attributes, 'save'),
 				'	'. f::form_button('save', t('title_save', 'Save'), 'submit', ['class' => 'btn btn-success', 'style' => 'padding-left: .75em;'] + $attributes, 'save'),
-					'</div>',
+				'</div>',
 			]),
 			'send' => f::form_button('send', t('title_send', 'Send'), 'submit', ['class' => 'btn btn-success'] + $attributes, 'send'),
 		};
 
 		if (!$button) {
-		trigger_error('Unknown predefined button ('. f::escape_html($name) .')', E_USER_WARNING);
+			trigger_error('Unknown predefined button ('. f::escape_html($name) .')', E_USER_WARNING);
 			$button = f::form_button($name, $name, 'submit', $attributes);
 		}
 
@@ -179,7 +179,7 @@
 		};
 
 		if (!$button) {
-		trigger_error('Unknown predefined link button ('. f::escape_html($name) .')', E_USER_WARNING);
+			trigger_error('Unknown predefined link button ('. f::escape_html($name) .')', E_USER_WARNING);
 			$button = form_button_link($url, $name, $attributes);
 		}
 
@@ -216,9 +216,9 @@
 		}
 
 		if (preg_match('#\[\]$#', $name)) {
-			return f::draw_element('input', ['class' => 'form-check', 'type' => 'checkbox', 'name' => $name, 'value' => $value, ...$attributes] + ((is_array($input) && in_array($value, $input)) ? ['checked' => ''] : []));
+			return f::draw_element('input', ['class' => 'form-check', 'type' => 'checkbox', 'name' => $name, 'value' => $value, ...$attributes] + ((is_array($input) && in_array($value, $input)) ? ['checked' => true] : []));
 		} else {
-			return f::draw_element('input', ['class' => 'form-check', 'type' => 'checkbox', 'name' => $name, 'value' => $value, ...$attributes] + (($input ?? '') === ($value ?? '') ? ['checked' => ''] : []));
+			return f::draw_element('input', ['class' => 'form-check', 'type' => 'checkbox', 'name' => $name, 'value' => $value, ...$attributes] + (!strcmp($input, $value) ? ['checked' => true] : []));
 		}
 	}
 
@@ -267,11 +267,11 @@
 
 		document::$javascript[] = implode(PHP_EOL, [
 			'$(\'textarea[name="'. $name .'"]\').on(\'keydown\', function(e) {',
-			'	if (e.keyCode != 9) return;',
-			'	e.preventDefault();',
+			'  if (e.keyCode != 9) return;',
+			'  e.preventDefault();',
 			' var start = this.selectionStart, end = this.selectionEnd;',
-			'	this.value = this.value.substring(0, start) + \'\t\' + this.value.substring(end);',
-			'	this.selectionStart = this.selectionEnd = start + 1;',
+			'  this.value = this.value.substring(0, start) + \'\t\' + this.value.substring(end);',
+			'  this.selectionStart = this.selectionEnd = start + 1;',
 			'});',
 		]);
 
@@ -289,7 +289,7 @@
 		return f::draw_element('input', ['class' => 'form-input', 'type' => 'color', 'name' => $name, 'value' => $input, ...$attributes]);
 	}
 
-	function form_input_csv(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_csv(string $name, bool|string $input=true, array|string $attributes=[], array $config=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -420,14 +420,7 @@
 		return f::draw_element('input', ['class' => 'form-input', 'type' => 'datetime-local', 'name' => $name, 'value' => $input, 'placeholder' => 'YYYY-MM-DD [hh:nn]', ...$attributes]);
 	}
 
-	function form_input_decimal(string $name, bool|array|string $input=true, ?int $decimals=null, array|string $attributes=[]): string {
-
-		if (count($args = func_get_args()) > 4) {
-			trigger_error('Passing min and max as 3rd and 4th parameter in form_input_decimal() is deprecated. Instead define min="0" and max="999" in 3rd parameter $attributes', E_USER_DEPRECATED);
-			if (isset($args[5])) $attributes = $args[5];
-			if (isset($args[3])) $attributes .= ($attributes ? ' ' : '') . 'min="'. (int)$args[3] .'"';
-			if (isset($args[4])) $attributes .= ($attributes ? ' ' : '') . 'max="'. (int)$args[4] .'"';
-		}
+	function form_input_decimal(string $name, bool|string $input=true, ?int $decimals=null, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -455,7 +448,7 @@
 		return f::draw_element('input', ['class' => 'form-input', 'type' => 'number', 'name' => $name, 'value' => $input, 'step' => 'any', 'data-decimals' => (int)$decimals, ...$attributes]);
 	}
 
-	function form_input_decimal_toggle(string $name, bool|array|string $input=true, ?int $decimals=null, array|string $attributes=[]): string {
+	function form_input_decimal_toggle(string $name, bool|string $input=true, ?int $decimals=null, array|string $attributes=[]): string {
 
 		return implode(PHP_EOL, [
 			'<div class="input-group">',
@@ -466,7 +459,7 @@
 		]);
 	}
 
-	function form_input_email(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_email(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -477,7 +470,7 @@
 		return implode(PHP_EOL, [
 			'<div class="input-group">',
 			'	<span class="input-group-icon">'. f::draw_fonticon('icon-envelope') .'</span>',
-			'  ' . f::draw_element('input', ['class' => 'form-input', 'type' => 'email', 'name' => $name, 'value' => $input, ...$attributes]),
+			'	' . f::draw_element('input', ['class' => 'form-input', 'type' => 'email', 'name' => $name, 'value' => $input, ...$attributes]),
 			'</div>',
 		]);
 	}
@@ -489,7 +482,7 @@
 		return f::draw_element('input', ['class' => 'form-input', 'type' => 'file', 'name' => $name, ...$attributes]);
 	}
 
-	function form_input_hidden(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_hidden(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -517,7 +510,7 @@
 		return f::draw_element('input', ['class' => 'form-input', 'type' => 'month', 'name' => $name, 'value' => $input, 'maxlength' => 7, 'pattern' => '\d{4}-\d{2}', 'placeholder' => 'YYYY-MM', ...$attributes]);
 	}
 
-	function form_input_money(string $name, ?string $currency_code=null, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_money(string $name, ?string $currency_code=null, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input instanceof type_money) {
 			$currency_code = $currency_code ?: $input->currency_code;
@@ -552,7 +545,7 @@
 		]);
 	}
 
-	function form_input_number(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_number(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -567,7 +560,7 @@
 		return f::draw_element('input', ['class' => 'form-input', 'type' => 'number', 'name' => $name, 'value' => $input, 'step' => 1, ...$attributes]);
 	}
 
-	function form_input_number_toggle(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_number_toggle(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -586,7 +579,7 @@
 		]);
 	}
 
-	function form_input_password(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_password(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -597,12 +590,12 @@
 		return implode(PHP_EOL, [
 			'<div class="input-group">',
 			'	<span class="input-group-icon">'. f::draw_fonticon('icon-key') .'</span>',
-			'  ' . f::draw_element('input', ['class' => 'form-input', 'type' => 'password', 'name' => $name, 'value' => $input, ...$attributes]),
+			'	' . f::draw_element('input', ['class' => 'form-input', 'type' => 'password', 'name' => $name, 'value' => $input, ...$attributes]),
 			'</div>',
 		]);
 	}
 
-	function form_input_password_unmaskable(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_password_unmaskable(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -613,23 +606,23 @@
 		return implode(PHP_EOL, [
 			'<div class="input-group">',
 			'	<span class="input-group-icon">'. f::draw_fonticon('icon-key') .'</span>',
-			'  ' . f::draw_element('input', ['class' => 'form-input', 'type' => 'password', 'name' => $name, 'value' => $input, ...$attributes]),
-			'  ' . f::draw_element('button', ['class' => 'btn btn-default', 'type' => 'button', 'onclick' => "$(this).prev().attr('type', ($(this).prev().attr('type') == 'password') ? 'text' : 'password');"], f::draw_fonticon('icon-eye')),
+			'	' . f::draw_element('input', ['class' => 'form-input', 'type' => 'password', 'name' => $name, 'value' => $input, ...$attributes]),
+			'	' . f::draw_element('button', ['class' => 'btn btn-default', 'type' => 'button', 'onclick' => "$(this).prev().attr('type', ($(this).prev().attr('type') == 'password') ? 'text' : 'password');"], f::draw_fonticon('icon-eye')),
 			'</div>',
 		]);
 	}
 
-	function form_input_percent(string $name, bool|array|string $input=true, int $decimals=2, array|string $attributes=[]): string {
+	function form_input_percent(string $name, bool|string $input=true, int $decimals=2, array|string $attributes=[]): string {
 
 		return implode(PHP_EOL, [
 			'<div class="input-group">',
-			'  ' . form_input_decimal($name, $input, $decimals, $attributes),
+			'	' . form_input_decimal($name, $input, $decimals, $attributes),
 			'	<span class="input-group-text">%</span>',
 			'</div>',
 		]);
 	}
 
-	function form_input_phone(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_phone(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -640,7 +633,7 @@
 		return implode(PHP_EOL, [
 			'<div class="input-group">',
 			'	<span class="input-group-icon">'. f::draw_fonticon('icon-phone') .'</span>',
-			'  ' . f::draw_element('input', ['class' => 'form-input', 'type' => 'tel', 'name' => $name, 'value' => $input, 'pattern' => '\+?(\d|-| )+', ...$attributes]),
+			'	' . f::draw_element('input', ['class' => 'form-input', 'type' => 'tel', 'name' => $name, 'value' => $input, 'pattern' => '\+?(\d|-| )+', ...$attributes]),
 			'</div>',
 		]);
 	}
@@ -651,8 +644,8 @@
 
 		if (is_array($value)) {
 			return f::draw_element('label', ['class' => 'form-check', ...$attributes], implode(PHP_EOL, [
-				'  ' . form_radio_button($name, $value[0], $input, $attributes),
-				'  ' . ($value[1] ?? $value[0]),
+				form_radio_button($name, $value[0], $input, $attributes),
+				($value[1] ?? $value[0]),
 			]));
 		}
 
@@ -662,10 +655,10 @@
 
 		$attributes = is_array($attributes) ? $attributes : form_attributes($attributes);
 
-		return f::draw_element('input', ['class' => 'form-radio', 'type' => 'radio', 'name' => $name, 'value' => $value, ...$attributes] + (($input ?? '') === ($value ?? '') ? ['checked' => ''] : []));
+		return f::draw_element('input', ['class' => 'form-radio', 'type' => 'radio', 'name' => $name, 'value' => $value, ...$attributes] + (!strcmp($input, $value) ? ['checked' => true] : []));
 	}
 
-	function form_input_range(string $name, bool|array|string $input=true, string|int|float $min='', string|int|float $max='', string|int|float $step='', array|string $attributes=[]): string {
+	function form_input_range(string $name, bool|string $input=true, string|int|float $min='', string|int|float $max='', string|int|float $step='', array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -676,7 +669,7 @@
 		return f::draw_element('input', ['class' => 'form-range', 'type' => 'range', 'name' => $name, 'value' => $input, 'min' => (float)$min, 'max' => (float)$max, 'step' => (float)$step, ...$attributes]);
 	}
 
-	function form_input_search(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_search(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -684,12 +677,7 @@
 
 		$attributes = is_array($attributes) ? $attributes : form_attributes($attributes);
 
-		return implode(PHP_EOL, [
-			'<div class="input-group">',
-			'	<span class="input-group-icon">'. f::draw_fonticon('icon-search') .'</span>',
-			'  ' . f::draw_element('input', ['class' => 'form-input', 'type' => 'search', 'name' => $name, 'value' => $input, ...$attributes]),
-			'</div>',
-		]);
+		return f::draw_element('input', ['class' => 'form-input', 'type' => 'search', 'name' => $name, 'value' => $input, ...$attributes]);
 	}
 
 	function form_input_tags(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
@@ -703,7 +691,7 @@
 		return f::draw_element('input', ['class' => 'form-input', 'type' => 'text', 'data-toggle' => 'tags', 'name' => $name, 'value' => implode(', ', (array)$input), ...$attributes]);
 	}
 
-	function form_input_text(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_text(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -714,7 +702,7 @@
 		return f::draw_element('input', ['class' => 'form-input', 'type' => 'text', 'name' => $name, 'value' => $input, ...$attributes]);
 	}
 
-	function form_input_time(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_time(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -725,7 +713,7 @@
 		return f::draw_element('input', ['class' => 'form-input', 'type' => 'time', 'name' => $name, 'value' => $input, ...$attributes]);
 	}
 
-	function form_input_url(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_url(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -736,7 +724,7 @@
 		return f::draw_element('input', ['class' => 'form-input', 'type' => 'url', 'name' => $name, 'value' => $input, ...$attributes]);
 	}
 
-	function form_input_username(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_username(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -747,12 +735,12 @@
 		return implode(PHP_EOL, [
 			'<div class="input-group">',
 			'	<span class="input-group-icon">'. f::draw_fonticon('icon-user') .'</span>',
-			'  ' . f::draw_element('input', ['class' => 'form-input', 'type' => 'text', 'name' => $name, 'value' => $input, ...$attributes]),
+			'	' . f::draw_element('input', ['class' => 'form-input', 'type' => 'text', 'name' => $name, 'value' => $input, ...$attributes]),
 			'</div>',
 		]);
 	}
 
-	function form_input_week(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_week(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -769,7 +757,7 @@
 		return f::draw_element('input', ['class' => 'form-input', 'type' => 'week', 'name' => $name, 'value' => $input, 'maxlength' => 7, 'pattern' => '\d{4}-W\d{2}', 'placeholder' => 'YYYY-WW', ...$attributes]);
 	}
 
-	function form_input_wysiwyg(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_input_wysiwyg(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -808,7 +796,7 @@
 			'		}',
 			'	},',
 			'	lang: "'. language::$selected['code'] .'",',
-			//'  autogrowOnEnter: true,',
+			'  autogrowOnEnter: false,',
 			'	imageWidthModalEdit: true,',
 			'	removeformatPasted: true,',
 			'	semantic: false',
@@ -820,7 +808,7 @@
 		return f::draw_element('textarea', ['name' => $name, ...$attributes], f::escape_html($input));
 	}
 
-	function form_regional(string $name, string $language_code='', bool|array|string $input=true, string $type='text', array|string $attributes=[]): string {
+	function form_regional(string $name, string $language_code='', type_translation|bool|array|string $input=true, string $type='text', array|string $attributes=[]): string {
 
 		if (!$language_code) {
 			$language_code = settings::get('site_language_code');
@@ -835,16 +823,17 @@
 		}
 
 		$attributes = is_array($attributes) ? $attributes : form_attributes($attributes);
+		$language_name = language::$languages[$language_code]['name'] ?? '';
 
 		return implode(PHP_EOL, [
 			'<div class="input-group">',
-			'	<span class="input-group-text" style="font-family: monospace;" title="'. f::escape_attr(language::$languages[$language_code]['name']) .'">'. f::escape_html($language_code) .'</span>',
+			'  <span class="input-group-text" style="font-family: monospace;" title="'. f::escape_attr($language_name) .'">'. f::escape_html($language_code) .'</span>',
 			'	 ' . f::draw_element('input', ['class' => 'form-input', 'name' => $name, 'type' => $type, 'value' => $input, ...$attributes]),
 			'</div>'
 		]);
 	}
 
-	function form_regional_text(string $name, string $language_code='', bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_regional_text(string $name, string $language_code='', type_translation|bool|array|string $input=true, array|string $attributes=[]): string {
 
 		if (!$language_code) {
 			$language_code = settings::get('site_language_code');
@@ -854,15 +843,17 @@
 			$input = $input->in($language_code);
 		}
 
+		$language_name = language::$languages[$language_code]['name'] ?? '';
+
 		return implode(PHP_EOL, [
 			'<div class="input-group">',
-			'	<span class="input-group-text" style="font-family: monospace;" title="'. f::escape_attr(language::$languages[$language_code]['name']) .'">'. f::escape_html($language_code) .'</span>',
-			'  ' . form_input_text($name, $input, $attributes),
+			'  <span class="input-group-text" style="font-family: monospace;" title="'. f::escape_attr($language_name) .'">'. f::escape_html($language_code) .'</span>',
+			'	' . form_input_text($name, $input, $attributes),
 			'</div>',
 		]);
 	}
 
-	function form_regional_textarea(string $name, string $language_code='', bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_regional_textarea(string $name, string $language_code='', type_translation|bool|array|string $input=true, array|string $attributes=[]): string {
 
 		if (!$language_code) {
 			$language_code = settings::get('site_language_code');
@@ -872,15 +863,17 @@
 			$input = $input->in($language_code);
 		}
 
+		$language_name = language::$languages[$language_code]['name'] ?? '';
+
 		return implode(PHP_EOL, [
 			'<div class="input-group">',
-			'	<span class="input-group-text" style="font-family: monospace;" title="'. f::escape_attr(language::$languages[$language_code]['name']) .'">'. f::escape_html($language_code) .'</span>',
-			'  ' . form_textarea($name, $input, $attributes),
+			'  <span class="input-group-text" style="font-family: monospace;" title="'. f::escape_attr($language_name) .'">'. f::escape_html($language_code) .'</span>',
+			'	' . form_textarea($name, $input, $attributes),
 			'</div>',
 		]);
 	}
 
-	function form_regional_wysiwyg(string $name, string $language_code='', bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_regional_wysiwyg(string $name, string $language_code='', type_translation|bool|array|string $input=true, array|string $attributes=[]): string {
 
 		if (!$language_code) {
 			$language_code = settings::get('site_language_code');
@@ -890,10 +883,12 @@
 			$input = $input->in($language_code);
 		}
 
+		$language_name = language::$languages[$language_code]['name'] ?? '';
+
 		return implode(PHP_EOL, [
 			'<div class="input-group">',
-			'	<span class="input-group-text" style="font-family: monospace;" title="'. f::escape_attr(language::$languages[$language_code]['name']) .'">'. f::escape_html($language_code) .'</span>',
-			'  ' . form_input_wysiwyg($name, $input, $attributes),
+			'  <span class="input-group-text" style="font-family: monospace;" title="'. f::escape_attr($language_name) .'">'. f::escape_html($language_code) .'</span>',
+			'	' . form_input_wysiwyg($name, $input, $attributes),
 			'</div>',
 		]);
 	}
@@ -909,9 +904,7 @@
 		}
 
 		$attributes = is_array($attributes) ? $attributes : form_attributes($attributes);
-
 		$content = [];
-
 		$is_numerical_index = array_is_list($options);
 
 		foreach ($options as $key => $option) {
@@ -924,12 +917,17 @@
 				}
 			}
 
-			if (($option[0] ?? '') === ($input ?? '')) {
-				$content[] = f::draw_element('option', ['value' => $option[0], 'selected' => ''], $option[1] ?? $option[0]);
-			}	else {
-				$content[] = f::draw_element('option', ['value' => $option[0]], $option[1] ?? $option[0]);
-		}
+			if (isset($option[2])) {
+				$option[2] = is_array($option[2]) ? $option[2] : form_attributes($option[2]);
+			} else {
+				$option[2] = [];
+			}
 
+			if (!strcmp($option[0], $input)) {
+				$content[] = f::draw_element('option', ['value' => $option[0], 'selected' => true, ...$option[2]], $option[1] ?? $option[0]);
+			}	else {
+				$content[] = f::draw_element('option', ['value' => $option[0], ...$option[2]], $option[1] ?? $option[0]);
+			}
 		}
 
 		return f::draw_element('select', ['class' => 'form-select', 'name' => $name, ...$attributes], implode(PHP_EOL, $content));
@@ -961,11 +959,6 @@
 
 	function form_select_optgroup(string $name, array $groups=[], bool|array|string $input=true, array|string $attributes=[]): string {
 
-		if (count($args = func_get_args()) > 3 && is_bool($args[3])) {
-			trigger_error('Passing $multiple as 4th parameter in form_select_optgroup() is deprecated as determined by input name instead.', E_USER_DEPRECATED);
-			if (isset($args[4])) $attributes = $args[3];
-	}
-
 		if (!is_array($groups)) {
 			$groups = [$groups];
 		}
@@ -995,7 +988,7 @@
 				if (preg_match('#\[\]$#', $name)) {
 					$content[] = '  <option value="'. f::escape_attr($option[0]) .'"'. (in_array($option[0], $input) ? ' selected' : '') . (!empty($option[2]) ? ' ' . $option[2] : '') . '>'. ($option[1] ?? $option[0]) .'</option>' . PHP_EOL;
 				} else {
-					$content[] = '  <option value="'. f::escape_attr($option[0]) .'"'. (($option[0] ?? '') === ($input ?? '') ? ' selected' : '') . (!empty($option[2]) ? ' ' . $option[2] : '') . '>'. ($option[1] ?? $option[0]) .'</option>' . PHP_EOL;
+					$content[] = '  <option value="'. f::escape_attr($option[0]) .'"'. (!strcmp($option[0], $input) ? ' selected' : '') . (!empty($option[2]) ? ' ' . $option[2] : '') . '>'. ($option[1] ?? $option[0]) .'</option>' . PHP_EOL;
 				}
 			}
 
@@ -1005,7 +998,7 @@
 		return f::draw_element('select', ['class' => 'form-select', 'name' => $name, ...$attributes], implode(PHP_EOL, $content));
 	}
 
-	function form_switch(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_switch(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -1013,10 +1006,10 @@
 
 		$attributes = is_array($attributes) ? $attributes : form_attributes($attributes);
 
-		return f::draw_element('div', ['class' => 'form-switch', ...$attributes], f::draw_element('label', [], f::draw_element('input', ['type' => 'checkbox', 'name' => $name, 'value' => 1, 'hidden' => '', ...($input ? ['checked' => ''] : [])])));
+		return f::draw_element('div', ['class' => 'form-switch', ...$attributes], f::draw_element('label', [], f::draw_element('input', ['type' => 'checkbox', 'name' => $name, 'value' => 1, 'hidden' => '', ...($input ? ['checked' => true] : [])])));
 	}
 
-	function form_textarea(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_textarea(string $name, bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -1027,12 +1020,7 @@
 		return f::draw_element('textarea', ['class' => 'form-input', 'name' => $name, ...$attributes], f::escape_html($input));
 	}
 
-	function form_toggle(string $name, string|array $options='t/f', bool|array|string $input=true, array|string $attributes=[]): string {
-
-		if (str_contains($input, '/')) {
-			trigger_error('Passing type as 3rd parameter in form_toggle() is deprecated. Use instead form_toggle($name, $type, $input, $attributes)', E_USER_DEPRECATED);
-			[$options, $input] = [$input, $options];
-		}
+	function form_toggle(string $name, string|array $options='t/f', bool|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -1046,18 +1034,18 @@
 			$options = match($options) {
 
 				'a/i' => [
-						'1' => t('title_active', 'Active'),
-						'0' => t('title_inactive', 'Inactive'),
+					'1' => t('title_active', 'Active'),
+					'0' => t('title_inactive', 'Inactive'),
 				],
 
 				'e/d' => [
-						'1' => t('title_enabled', 'Enabled'),
-						'0' => t('title_disabled', 'Disabled'),
+					'1' => t('title_enabled', 'Enabled'),
+					'0' => t('title_disabled', 'Disabled'),
 				],
 
 				'y/n' => [
-						'1' => t('title_yes', 'Yes'),
-						'0' => t('title_no', 'No'),
+					'1' => t('title_yes', 'Yes'),
+					'0' => t('title_no', 'No'),
 				],
 
 				'o/o' => [
@@ -1073,10 +1061,10 @@
 
 			if (!$options) {
 				trigger_error('Invalid toggle type ('. $options .')', E_USER_WARNING);
-					$options = [
-						'1' => t('title_true', 'True'),
-						'0' => t('title_false', 'False'),
-					];
+				$options = [
+					'1' => t('title_true', 'True'),
+					'0' => t('title_false', 'False'),
+				];
 			}
 		}
 
@@ -1089,8 +1077,8 @@
 		foreach ($options as $key => $option) {
 
 			if (!is_array($option)) {
-					$option = [$key, $option];
-				}
+				$option = [$key, $option];
+			}
 
 			if (preg_match('#\[\]$#', $name)) {
 				$content .= implode(PHP_EOL, [
@@ -1114,12 +1102,9 @@
 	# Platform specific form helpers #
 	##################################
 
-	function form_function(string $name, string $function, bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_function($name, $function, $input=true, $attributes='') {
 
-		if (preg_match('#\)$#', $name)) {
-			trigger_error('Passing function as 1st parameter in form_function() is deprecated. Instead, use form_function($name, $function, $input, $attributes)', E_USER_DEPRECATED);
-			[$name, $function] = [$function, $name];
-		}
+		$attributes = is_array($attributes) ? $attributes : form_attributes($attributes);
 
 		if (!preg_match('#(\w*)\((.*?)\)$#i', $function, $matches)) {
 			trigger_error('Invalid form function ('. $function .')', E_USER_WARNING);
@@ -1128,7 +1113,7 @@
 
 		$options = [];
 		if (!empty($matches[2])) {
-			$options = preg_split('#\s*,\s*#', $matches[2], -1, PREG_SPLIT_NO_EMPTY);
+			$options = f::string_split($matches[2]);
 			$options = f::array_each($options, fn($s) => trim($s, '\'" '));
 		}
 
@@ -1138,7 +1123,7 @@
 				return form_select_administrator($name, $input, $attributes);
 
 			case 'bigtext':
-				return form_textarea($name, $input, $attributes . ' rows="10"');
+				return form_textarea($name, $input, ['rows' => 10, ...$attributes]);
 
 			case 'checkbox':
 				return implode(PHP_EOL, array_map(function($option) use ($name, $input, $attributes) {
@@ -1152,7 +1137,7 @@
 				return form_input_color($name, $input, $attributes);
 
 			case 'csv':
-				return form_textarea($name, $input, true, $attributes);
+				return form_input_csv($name, true, $attributes);
 
 			case 'date':
 				return form_input_date($name, $input, $attributes);
@@ -1418,9 +1403,11 @@
 			$input = form_reinsert_value($name);
 		}
 
+		$attributes = is_array($attributes) ? form_attributes($attributes) : $attributes;
+
 		if (!class_exists('ResourceBundle')) {
-			trigger_error('The PHP extension "intl" is required to use form_select_locale()', E_USER_WARNING);
-			return form_input_text($name, $input, $attributes . ($attributes ? ' ' : '') .'placeholder="en_US.utf8, en-US.UTF-8, english"');
+			trigger_error('The PHP extension "intl" is required to use form_select_intl_locale()', E_USER_WARNING);
+			return form_input_text($name, $input, ['placeholder' => 'en_US.utf8, en-US.UTF-8, english', ...$attributes]);
 		}
 
 		$options = f::array_each(ResourceBundle::getLocales(''), fn($locale) => [$locale]);
@@ -1436,7 +1423,7 @@
 	function form_select_language(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
 
 		$options = f::array_each(language::$languages, fn($language) =>
-			[$language['code'], $language['name'], 'data-decimal-point="'. $language['decimal_point'] .'" data-thousands-sep="'. $language['thousands_sep'] .'"']
+			[$language['code'], $language['name'], ['data-decimal-point' => $language['decimal_point'], 'data-thousands-sep' => $language['thousands_sep']]]
 		);
 
 		if (preg_match('#\[\]$#', $name)) {
@@ -1447,14 +1434,16 @@
 		}
 	}
 
-	function form_select_system_locale($name, $input=true, $attributes=[]) {
+	function form_select_system_locale(string $name, bool|array|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
 		}
 
+		$attributes = is_array($attributes) ? form_attributes($attributes) : $attributes;
+
 		if (preg_match('#^WIN#i', PHP_OS)) {
-			return form_input_text($name, $input, $attributes . ($attributes ? ' ' : '') .'placeholder="en-US,english"');
+			return form_input_text($name, $input, ['placeholder' => 'en-US,english', ...$attributes]);
 		}
 
 		$options = array_map(function($locale){

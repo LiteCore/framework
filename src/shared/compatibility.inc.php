@@ -23,14 +23,44 @@
 		}
 	}
 
-	// Polyfill for some $_SERVER variables in CLI
+	// Polyfill for CLI operations
 	if (!isset($_SERVER['REQUEST_METHOD'])) { // Don't rely on php_sapi_name()
+
+		// Polyfill $argv / $argc when register_argc_argv is disabled
+		if (filter_var(ini_get('register_argc_argv'), FILTER_VALIDATE_BOOLEAN) && !isset($GLOBALS['argv'])) {
+
+			$argv = null;
+
+			// Windows: PHP populates $_SERVER['argv'] even when register_argc_argv is off.
+			if (!empty($_SERVER['argv']) && is_array($_SERVER['argv'])) {
+				$argv = array_values($_SERVER['argv']);
+			}
+
+			// Linux: parse /proc/<pid>/cmdline (which is NUL-separated)
+			if ($argv === null && is_readable('/proc/' . getmypid() . '/cmdline')) {
+				$cmdline = file_get_contents('/proc/' . getmypid() . '/cmdline');
+				if ($cmdline !== false && $cmdline !== '') {
+					$argv = $cmdline !== '' ? explode("\0", trim($cmdline, "\0")) : [];
+				}
+			}
+
+			// Last resort: synthesize a minimal $argv from $argv[0] only.
+			if ($argv === null) {
+				$argv = [isset($_SERVER['SCRIPT_FILENAME']) ? $_SERVER['SCRIPT_FILENAME'] : 'cli.php'];
+			}
+
+			$GLOBALS['argv'] = $argv;
+			$GLOBALS['argc'] = count($argv);
+		}
+
+		// Polyfill some $_SERVER variables
 		$_SERVER['DOCUMENT_ROOT'] = realpath(__DIR__.'/..');
 		$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
 		$_SERVER['SERVER_NAME'] = 'localhost';
 		$_SERVER['SERVER_PORT'] = '443';
 		$_SERVER['SERVER_PROTOCOL'] = 'HTTP/1.1';
 		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$_SERVER['REQUEST_SCHEME'] = 'https';
 		$_SERVER['REQUEST_URI'] = '/';
 		$_SERVER['SERVER_SOFTWARE'] = 'CLI';
 		$_SERVER['SCRIPT_FILENAME'] = $argv[0] ?? 'index.php';
@@ -44,9 +74,22 @@
 		$_SERVER['SERVER_SOFTWARE'] = 'Unknown';
 	}
 
-	if (empty($_SERVER['HTTPS'])) {
-		$_SERVER['HTTPS'] = ($_SERVER['SERVER_PROTOCOL'] == 'https') ? 'on' : 'off';
+	if (!isset($_SERVER['SERVER_PROTOCOL'])) {
+		$_SERVER['SERVER_PROTOCOL'] = 'HTTP/1.1';
 	}
+
+	if (!isset($_SERVER['REQUEST_SCHEME'])) {
+		$_SERVER['REQUEST_SCHEME'] = 'http';
+	}
+
+	if (empty($_SERVER['HTTPS'])) {
+		$_SERVER['HTTPS'] = 'off';
+	}
+
+  // Unset a bogus Host header
+  if (isset($_SERVER['HTTP_HOST']) && !filter_var(trim($_SERVER['HTTP_HOST'], '[]'), FILTER_VALIDATE_IP) && !filter_var($_SERVER['HTTP_HOST'], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)) {
+    unset($_SERVER['HTTP_HOST']);
+  }
 
 	if (empty($_SERVER['HTTP_HOST'])) {
 		$_SERVER['HTTP_HOST'] = $_SERVER['SERVER_NAME'] ?? 'localhost';
@@ -92,11 +135,11 @@
 				}
 				break;
 			}
-	}
+		}
 
 		foreach (array_reverse(preg_split('#\s*,\s*#', $_SERVER['HTTP_CF_CONNECTING_IP'], -1, PREG_SPLIT_NO_EMPTY)) as $ip) {
-				if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_IPV6 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
-					$_SERVER['REMOTE_ADDR'] = $ip;
-				}
+			if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_IPV6 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+				$_SERVER['REMOTE_ADDR'] = $ip;
 			}
 		}
+	}

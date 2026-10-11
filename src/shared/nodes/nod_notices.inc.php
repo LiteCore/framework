@@ -37,7 +37,7 @@
 
 			if ($key) {
 				self::$data[$type][$key] = $msg;
-			}	else {
+			} else {
 				self::$data[$type][] = $msg;
 			}
 		}
@@ -71,7 +71,7 @@
 
 			$view = match(route::$selected['endpoint'] ?? null) {
 				'backend' => new ent_view('app://backend/template/partials/notices.inc.php'),
-				'frontend' => new ent_view('app://frontend/templates/'.settings::get('template').'/partials/notices.inc.php'),
+				'frontend' => new ent_view('app://frontend/template/partials/notices.inc.php'),
 				default => new ent_view('app://frontend/template/partials/notices.inc.php'),
 			};
 

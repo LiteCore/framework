@@ -8,33 +8,34 @@
 		$country = new ent_country();
 	}
 
+	document::$title[] = !empty($country->data['id']) ? t('title_edit_country', 'Edit Country') : t('title_create_new_country', 'Create New Country');
+
+	breadcrumbs::add(t('title_localization', 'Localization'));
+	breadcrumbs::add(t('title_countries', 'Countries'), document::ilink(__APP__.'/countries'));
+	breadcrumbs::add(!empty($country->data['id']) ? t('title_edit_country', 'Edit Country') : t('title_create_new_country', 'Create New Country'), document::ilink());
+
 	if (!$_POST) {
 		$_POST = $country->data;
 	}
-
-	document::$title[] = !empty($country->data['id']) ? t('title_edit_country', 'Edit Country') : t('title_create_new_country', 'Create New Country');
-
-	breadcrumbs::add(t('title_countries', 'Countries'), document::ilink(__APP__.'/countries'));
-	breadcrumbs::add(!empty($country->data['id']) ? t('title_edit_country', 'Edit Country') : t('title_create_new_country', 'Create New Country'), document::ilink());
 
 	if (isset($_POST['save'])) {
 
 		try {
 
 			if (empty($_POST['iso_code_1'])) {
-				throw new Exception(t('error_missing_code', 'You must enter a code'));
+				throw new Exception(t('error_must_provide_code', 'You must provide a code'));
 			}
 
 			if (empty($_POST['iso_code_2'])) {
-				throw new Exception(t('error_missing_code', 'You must enter a code'));
+				throw new Exception(t('error_must_provide_code', 'You must provide a code'));
 			}
 
 			if (empty($_POST['iso_code_3'])) {
-				throw new Exception(t('error_missing_code', 'You must enter a code'));
+				throw new Exception(t('error_must_provide_code', 'You must provide a code'));
 			}
 
 			if (empty($_POST['name'])) {
-				throw new Exception(t('error_must_enter_name', 'You must enter a name'));
+				throw new Exception(t('error_must_provide_name', 'You must provide a name'));
 			}
 
 			if (empty($_POST['zones'])) {
@@ -73,7 +74,7 @@
 			$country->save();
 
 			notices::add('success', t('success_changes_saved', 'Changes saved'));
-			redirect(document::ilink(__APP__.'/countries'));
+			redirect(document::ilink(__APP__.'/countries/countries'), 303);
 			exit;
 
 		} catch (Exception $e) {
@@ -92,7 +93,7 @@
 			$country->delete();
 
 			notices::add('success', t('success_changes_saved', 'Changes saved'));
-			redirect(document::ilink(__APP__.'/countries'));
+			redirect(document::ilink(__APP__.'/countries/countries'), 303);
 			exit;
 
 		} catch (Exception $e) {
@@ -109,8 +110,9 @@
 		)->fetch_all('iso_code_2');
 
 		// Get countries from i18n repository
-		$client = new http_client();
-		$result = $client->call('GET', 'https://raw.githubusercontent.com/litecart/i18n/master/countries.csv');
+		$result = (new http_client)
+			->call('GET', 'https://raw.githubusercontent.com/litecart/i18n/master/countries.csv');
+
 		$available_countries = f::csv_decode($result);
 
 		// Filter already added
@@ -336,12 +338,12 @@
 			.replace(/new_zone_name/g, $('input[name="zone[name]"]').val())
 		)
 
-		$(this).closest('table').find('tbody').append(output)
+		$(this).closest('table').find('tbody').append(output);
 	})
 
 	$('form[name="country_form"]').on('click', '.remove', function(e) {
-		e.preventDefault()
-		$(this).closest('tr').remove()
+		e.preventDefault();
+		$(this).closest('tr').remove();
 	})
 
 	<?php if (!empty($available_countries)) { ?>
@@ -349,7 +351,7 @@
 
 		$.each($(this).find('option:selected').data(), function(key, value) {
 
-			var field_name = key.replace(/([A-Z])/, '_$1').toLowerCase()
+			var field_name = key.replace(/([A-Z])/, '_$1').toLowerCase();
 
 			$(':input[name="'+field_name+'"]').not('[type="checkbox"]').not('[type="radio"]').val(value)
 			$('input[name="'+field_name+'"][type="checkbox"][value="'+value+'"], input[name="'+field_name+'"][type="radio"][value="'+value+'"]').prop('checked', true)
@@ -357,7 +359,8 @@
 			if (key == 'direction') {
 				$('input[name="'+field_name+'"]:checked').parent('.btn').addClass('active').siblings().removeClass('active')
 			}
-		})
-	})
+		});
+
+	});
 	<?php } ?>
 </script>

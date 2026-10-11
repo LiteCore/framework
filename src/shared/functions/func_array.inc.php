@@ -7,6 +7,30 @@
 		});
 	}
 
+	// Return the closest match to a given number or string
+	function array_closest(string|int|float $case, array $matchables): int|float|string {
+		$closest = $matchables[0];
+
+		if (is_numeric($case)) {
+			foreach ($matchables as $current)
+				if (abs($case - $current) < abs($case - $closest))
+					$closest = $current;
+		} else {
+			$distance = levenshtein((string)$case, (string)$closest);
+
+			foreach ($matchables as $current) {
+				$current_distance = levenshtein((string)$case, (string)$current);
+
+				if ($current_distance < $distance) {
+					$closest = $current;
+					$distance = $current_distance;
+				}
+			}
+		}
+
+		return $closest;
+	}
+
 	// Retain the original array keys when extracting an array column by passing $index_key = true
 	function array_column_intact(array $array, int|string|null $column_key, bool|int|string|null $index_key = null): array {
 		if ($index_key === true) {
@@ -15,32 +39,51 @@
 		return array_column($array, $column_key, $index_key);
 	}
 
-	// Same as array_map but with the callable function first and filtered results
-	function array_each(array $array, callable $function):array {
-		return array_map($function, $array);
-	}
+	// Return an array of values that have matching keys and a non-nil value
+	// (See array_update() for any matching keys regardless of value)
+	function array_collect(array $array, array ...$treasures): array {
 
-	// Same as array_map but with the callable function first and filtered results
-	function array_each2(array $array, callable $function):array {
-		foreach ($array as $key => $value) {
-			$array[$key] = $function($key, $value);
-		}
-		return $array;
-	}
+		foreach ($treasures as $treasure) {
+			foreach ($array as $key => &$value) {
+				if (is_array($value) && isset($treasure[$key]) && is_array($treasure[$key])) {
+					// Recursively merge nested arrays
+					$value = array_update($value, $treasure[$key]);
+				} elseif (array_key_exists($key, $treasure) && !nil($treasure[$key])) {
+					// Overwrite scalar values if key exists in both arrays
+					$value = $treasure[$key];
+				}
+			}
 
-	function array_intersect_key_recursive(array $array, array $keys): array {
-		$filtered = array_intersect_key($array, $keys);
-
-		foreach ($filtered as $key => &$value) {
-			if (is_array($value) && isset($keys[$key]) && is_array($keys[$key])) {
-				$value = array_intersect_key_recursive($value, $keys[$key]);
+			// Handle numerical index arrays (merge without regard to keys)
+			if (array_is_list($array) && array_is_list($treasure)) {
+				$array = array_values(array_unique(array_merge($array, $treasure))); // Prevent duplicates
 			}
 		}
 
-		return $filtered;
+		return $array;
+	}
+
+	// Same as array_map but without speaking Yoda (by doing the callable function last)
+	function array_each(array $array, callable $function):array {
+		$result = [];
+
+		foreach ($array as $key => $value) {
+			$mapped = $function($value, $key);
+			if ($mapped !== null) {
+				$result[$key] = $mapped;
+			}
+		}
+
+		return $result;
+	}
+
+	// Return an array of values not defined by the given keys
+	function array_exclude_keys(array $array, array $excluded_keys):array {
+		return array_diff_key($array, array_flip($excluded_keys));
 	}
 
 	// Update an array with values that have keys present in another arrays, without inserting new keys.
+	// (See array_collect() for not grabbing non-nil values.)
 	function array_update(array $array, array ...$replacements): array {
 
 		foreach ($replacements as $updates) {
@@ -70,12 +113,7 @@
 
 	// Return an array of values not defined by the given keys
 	function array_exclude(array $array, array $excluded_keys):array {
-		return array_diff_key($array, array_flip($excluded_keys));
-	}
-
-	// Same as array_exclude(). Return an array of values not including any given keys
-	function array_collect(array $array, array $input, array $ignored_keys):array {
-		return array_replace($array, array_diff_key($input, array_flip($ignored_keys)));
+		return array_diff_key($input, array_flip($excluded_keys));
 	}
 
 	// Function to map array_keys instead of values
@@ -88,7 +126,7 @@
 	if (!function_exists('array_first')) { // PHP 8.0+
 		function array_first(array $array):mixed {
 			if (!$array || !is_array($array)) return false;
-				//return $array[array_key_first($array)] || false; // PHP 7.3+
+			//return $array[array_key_first($array)] || false; // PHP 7.3+
 			return reset($array) || false;
 		}
 	}

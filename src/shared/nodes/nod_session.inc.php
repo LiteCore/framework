@@ -17,34 +17,34 @@
 			} else {
 
 				self::reset();
-
-			if (empty(self::$data['last_ip_address'])) {
-				self::$data['last_ip_address'] = $_SERVER['REMOTE_ADDR'];
-			}
-
-			if (empty(self::$data['last_user_agent'])) {
-				self::$data['last_user_agent'] = $_SERVER['HTTP_USER_AGENT'];
-			}
-
-			if ($_SERVER['REMOTE_ADDR'] != self::$data['last_ip_address']
-			|| $_SERVER['HTTP_USER_AGENT'] != self::$data['last_user_agent']) {
-				self::$data['last_ip_address'] = $_SERVER['REMOTE_ADDR'];
-				self::$data['last_user_agent'] = $_SERVER['HTTP_USER_AGENT'];
-				self::regenerate_id();
-			}
-
+	
+				if (empty(self::$data['last_ip_address'])) {
+					self::$data['last_ip_address'] = $_SERVER['REMOTE_ADDR'];
+				}
+	
+				if (empty(self::$data['last_user_agent'])) {
+					self::$data['last_user_agent'] = $_SERVER['HTTP_USER_AGENT'];
+				}
+	
+				if ($_SERVER['REMOTE_ADDR'] != self::$data['last_ip_address']
+				|| $_SERVER['HTTP_USER_AGENT'] != self::$data['last_user_agent']) {
+					self::$data['last_ip_address'] = $_SERVER['REMOTE_ADDR'];
+					self::$data['last_user_agent'] = $_SERVER['HTTP_USER_AGENT'];
+					self::regenerate_id();
+				}
+	
 				if (empty($_COOKIE['LCSESSID'])) {
 					self::generate_id();
 				}
-
+	
 				if (empty(self::$data['fingerprint'])) {
 					if (!empty($_SERVER['HTTP_CF_VISITOR'])) {
-
+	
 						// Use Cloudflare's visitor identifier if available
 						self::$data['fingerprint'] = $_SERVER['HTTP_CF_VISITOR'];
-
+	
 					} else {
-
+	
 						// Generate a fingerprint based on request data
 						self::$data['fingerprint'] = hash('sha256', implode([
 							$_SERVER['SSL_PROTOCOL'] ?? '',
@@ -55,13 +55,13 @@
 						]));
 					}
 				}
-
+	
 				// Collect conversion data (Urchin Tracking Module (UTM) etc.)
 				if (empty(self::$data['conversions'])) {
 					self::$data['conversions'] = [];
-			}
-
-			foreach ([
+				}
+	
+				foreach ([
 					'affiliate' => ['affid', 'affiliateId', 'affiliate_id', 'affiliate', 'partner', 'ref', 'referrer', 'clickid'],
 					'facebook' => ['fbclid'],
 					'google' => ['_rck', '_rcn', '_rct', 'dclid', 'gclid', 'gbraid', 'gad_source', 'gad_campaignid', 'wbraid'],
@@ -78,9 +78,9 @@
 					foreach ($keys as $key) {
 						if (!empty($_GET[$key])) {
 							self::$data['conversions'][$key] = $_GET[$key];
+						}
+					}
 				}
-			}
-		}
 			}
 
 			event::register('before_capture', [__CLASS__, 'before_capture']);

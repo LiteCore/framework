@@ -4,7 +4,7 @@
 		public $data;
 		public $previous;
 
-		public function __construct(int|null $id = null) {
+		public function __construct(int|null $id=null) {
 
 			if ($id) {
 				$this->load($id);
@@ -60,11 +60,11 @@
 
 			$this->data = array_replace($this->data, array_intersect_key($email, $this->data));
 
-			$this->data['sender'] = json_decode($email['sender'], true);
-			$this->data['recipients'] = json_decode($email['recipients'], true);
-			$this->data['ccs'] = json_decode($email['ccs'], true);
-			$this->data['bccs'] = json_decode($email['bccs'], true);
-			$this->data['multiparts'] = json_decode($email['multiparts'], true);
+			$this->data['sender'] = json_decode($email['sender'], true) ?: [];
+			$this->data['recipients'] = json_decode($email['recipients'], true) ?: [];
+			$this->data['ccs'] = json_decode($email['ccs'], true) ?: [];
+			$this->data['bccs'] = json_decode($email['bccs'], true) ?: [];
+			$this->data['multiparts'] = json_decode($email['multiparts'], true) ?: [];
 
 			$this->previous = $this->data;
 
@@ -93,7 +93,7 @@
 					ccs = '". database::input(f::format_json($this->data['ccs'])) ."',
 					bccs = '". database::input(f::format_json($this->data['bccs'])) ."',
 					subject = '". database::input($this->data['subject']) ."',
-					multiparts = '". database::input(f::format_json($this->data['multiparts'])) ."',
+					multiparts = '". database::input(f::format_json($this->data['multiparts']), true) ."',
 					language_code = '". database::input($this->data['language_code']) ."',
 					scheduled_at = ". (!empty($this->data['scheduled_at']) ? "'". database::input($this->data['scheduled_at']) ."'" : "null") .",
 					sent_at = ". (!empty($this->data['sent_at']) ? "'". database::input($this->data['sent_at']) ."'" : "null") .",
@@ -143,7 +143,7 @@
 			return $this;
 		}
 
-		public function add_body(string $content, bool $html = false): self {
+		public function add_body(string $content, bool $html=false): self {
 
 			$content = trim($content);
 
@@ -279,14 +279,22 @@
 			return mb_encode_mimeheader($contact['name']) .' <'. $contact['email'] .'>';
 		}
 
-		public function queue(string $scheduled, string|null $code = null): void {
+		public function schedule(string $scheduled_at, string|null $code=null): void {
+
+			if (!$scheduled_at) {
+				$this->data['status'] = 'draft';
+				$this->data['scheduled_at'] = null;
+				$this->save();
+				return;
+			}
 
 			$this->data['status'] = 'scheduled';
-			$this->data['scheduled_at'] = date('Y-m-d H:i:s', strtotime($scheduled));
+			$this->data['scheduled_at'] = date('Y-m-d H:i:s', strtotime($scheduled_at));
 			$this->data['code'] = $code;
+
 			$this->save();
 
-			if (strtotime($scheduled) < time()) {
+			if (strtotime($scheduled_at) < time()) {
 				$this->send();
 			}
 		}
@@ -298,14 +306,29 @@
 			$this->save();
 
 			if ($this->data['status'] == 'sent') {
-				trigger_error('Email already marked as sent', E_USER_WARNING);
+				trigger_error('Email already marked as sent (ID: '. (int)$this->data['id'].')', E_USER_WARNING);
 				return false;
+			}
+
+			// Validate mandatory fields
+			foreach ([
+				'sender',
+				'recipients',
+				'subject',
+				'multiparts',
+			] as $property) {
+				if (empty($this->data[$property])) {
+					trigger_error("Email property \"$property\" must not be empty (ID: ". (int)$this->data['id'] .")", E_USER_WARNING);
+				}
 			}
 
 			// Prepare headers
 			$headers = [
 				'Date' => date('r'),
-				'From' => $this->format_contact(['name' => settings::get('site_name'), 'email' => settings::get('site_email')]),
+				'From' => $this->format_contact([
+					'name' => settings::get('site_name'),
+					'email' => settings::get('site_email')
+				]),
 				'Sender' => $this->format_contact($this->data['sender']),
 				'Reply-To' => $this->format_contact($this->data['sender']),
 				'Return-Path' => settings::get('site_email'),
@@ -316,16 +339,16 @@
 
 			// Add "To" header
 			if (!empty($this->data['recipients'])) {
-				$headers['To'] = implode(', ', f::array_each($this->data['recipients'], fn($recipient)
-					=> $this->format_contact($recipient)
-				));
+				$headers['To'] = implode(', ', array_map(function($recipient) {
+					return $this->format_contact($recipient);
+				}, $this->data['recipients']));
 			}
 
 			// Add "Cc" header
 			if (!empty($this->data['ccs'])) {
-				$headers['Cc'] = implode(', ', f::array_each($this->data['ccs'], fn($recipient)
-					=> $this->format_contact($recipient)
-				));
+				$headers['Cc'] = implode(', ', array_map(function($recipient) {
+					return $this->format_contact($recipient);
+				}, $this->data['ccs']));
 			}
 
 			// SMTP does not need a header for BCCs, we will add that for PHP mail() later
@@ -371,11 +394,13 @@
 			}
 
 			if (!$body) {
-				trigger_error('Will not send email with an empty body', E_USER_WARNING);
+				trigger_error('Will not send email with an empty body (ID: '. (int)$this->data['id'] .')', E_USER_WARNING);
 				return false;
 			}
 
 			// Deliver via SMTP
+			$result = false;
+
 			if (settings::get('smtp_status')) {
 
 				try {
@@ -420,7 +445,9 @@
 					trigger_error('Failed sending email "'. $this->data['subject'] .'": '. $e->getMessage(), E_USER_WARNING);
 				}
 
-				$smtp->disconnect();
+				if (isset($smtp)) {
+					$smtp->disconnect();
+				}
 
 			// Deliver via PHP mail()
 			} else {

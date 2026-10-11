@@ -1,6 +1,7 @@
 <?php
 
-	breadcrumbs::add(t('title_dashboard', 'Dashboard'), WS_DIR_ADMIN);
+	administrator::require_login();
+
 	breadcrumbs::add(t('title_about', 'About'), document::link());
 
 	if (!isset($_GET['page']) || !is_numeric($_GET['page']) || $_GET['page'] < 1) {
@@ -98,7 +99,7 @@
 			} else if ($hours) {
 				$uptime = $hours .' hour(s)';
 			} else if ($minutes) {
-				$iptime = $minutes .' minute(s)';
+				$uptime = $minutes .' minute(s)';
 			} else if ($seconds) {
 				$uptime = $seconds .' second(s)';
 			}
@@ -106,17 +107,17 @@
 	}
 
 	$machine = [
-			'name' => php_uname('n'),
-			'architecture' => php_uname('m'),
-			'os' => [
-				'name' => php_uname('s') .' '. php_uname('r'),
-				'version' => php_uname('v'),
-			],
-			'ip_address' => $_SERVER['SERVER_ADDR'],
-			'hostname' => gethostbyaddr($_SERVER['SERVER_ADDR']),
-			'cpu_usage' => $cpu_usage ?? '',
-			'memory_usage' => $memory_usage ?? '',
-			'uptime' =>  $uptime ?? '',
+		'name' => php_uname('n'),
+		'architecture' => php_uname('m'),
+		'os' => [
+			'name' => php_uname('s') .' '. php_uname('r'),
+			'version' => php_uname('v'),
+		],
+		'ip_address' => $_SERVER['SERVER_ADDR'],
+		'hostname' => gethostbyaddr($_SERVER['SERVER_ADDR']),
+		'cpu_usage' => $cpu_usage ?? '',
+		'memory_usage' => $ram_usage ?? '',
+		'uptime' =>  $uptime ?? '',
 	];
 
 	$web_server = [
@@ -127,6 +128,7 @@
 	];
 
 	$php = [
+		'config_path' => php_ini_loaded_file(),
 		'version' => PHP_VERSION .' ('. ((PHP_INT_SIZE === 8) ? '64-bit' : '32-bit') .')',
 		'whoami' => (function_exists('exec') && !in_array('exec', preg_split('#\s*,\s*#', ini_get('disabled_functions')))) ? exec('whoami') : '',
 		'loaded_extensions' => (function_exists('get_loaded_extensions') && !in_array('get_loaded_extensions', preg_split('#\s*,\s*#', ini_get('disabled_functions')))) ? get_loaded_extensions() : [],
@@ -139,11 +141,29 @@
 	sort($php['disabled_functions'], SORT_NATURAL);
 
 	$database = [
-			'name' => database::server_info(),
-			'library' => mysqli_get_client_info(),
-			'hostname' => DB_SERVER,
-			'user' => DB_USERNAME,
-			'database' => DB_DATABASE,
+		'name' => database::server_info(),
+		'library' => mysqli_get_client_info(),
+		'hostname' => DB_SERVER,
+		'user' => DB_USERNAME,
+		'database' => DB_DATABASE,
+		'variables' => database::query(
+			"SHOW VARIABLES
+			WHERE Variable_name IN (
+				'character_set_system',
+				'character_set_client',
+				'character_set_connection',
+				'character_set_results',
+				'collation_connection',
+				'global.time_zone',
+				'session.time_zone',
+				'max_connections',
+				'max_user_connections',
+				'wait_timeout',
+				'interactive_timeout',
+				'sql_mode',
+				'innodb_buffer_pool_size'
+			);"
+		)->fetch_all('Value', 'Variable_name'),
 	];
 
 	// Errors

@@ -38,6 +38,7 @@
 	];
 
 	ob_clean();
+
 	header('Content-Type: application/manifest+json; charset='. mb_http_output());
 
 	echo json_encode($manifest,  JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

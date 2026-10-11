@@ -1,9 +1,9 @@
 <?php
 
-	class_exists('session', true);
-
 	header('X-Robots-Tag: noindex');
 	header('Content-Type: text/plain; charset='. mb_http_output());
+
+	class_exists('session', true);
 
 	$replies = [
 		'Oh it\'s you again!',

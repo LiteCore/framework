@@ -1,5 +1,6 @@
 <?php
 
+	#[AllowDynamicProperties]
 	class job_email_deliverer extends abs_module {
 
 		public $id = __CLASS__;
@@ -16,7 +17,7 @@
 				if (!$this->settings['status']) return;
 
 				if ($this->settings['working_hours']) {
-					list($from_time, $to_time) = explode('-', $this->settings['working_hours']);
+					[$from_time, $to_time] = explode('-', $this->settings['working_hours']);
 					if (time() < strtotime("Today $from_time") || time() > strtotime("Today $to_time")) return;
 				}
 
@@ -66,7 +67,7 @@
 					'default_value' => 'Weekly',
 					'title' => t(__CLASS__.':title_frequency', 'Frequency'),
 					'description' => t(__CLASS__.':description_frequency', 'How often the job should be executed.'),
-					'function' => 'radio("5 Min")',
+					'function' => 'radio("5 Min", "10 Min", "15 Min")',
 				],
 				[
 					'key' => 'working_hours',

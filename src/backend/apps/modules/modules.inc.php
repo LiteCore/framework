@@ -11,7 +11,7 @@
 			'edit_doc' => 'edit_job',
 		],
 		'translation' => [
-			'title' => language::translate('title_translation', 'Translation'),
+			'title' => t('title_translation', 'Translation'),
 			'files' => glob(FS_DIR_APP . 'shared/modules/translation/tm_*.inc.php'),
 			'mod_class' => new mod_translation(),
 			'type' => 'translation',

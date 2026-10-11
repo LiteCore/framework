@@ -9,7 +9,7 @@
 
 			foreach (scandir('app://backend/apps/') as $folder_name) {
 
-				if (preg_match('#\.disabled$#', $folder_name)) continue;
+				if (preg_match('#\.disabled/$#', $folder_name)) continue;
 
 				$id = basename($folder_name);
 				$directory = 'app://backend/apps/'. $folder_name .'/';
@@ -66,43 +66,44 @@
 		return $groups;
 	}
 
-	function admin_get_widgets(): array {
+	// MCP (Model Context Protocol) tools available to administrators
+	function admin_get_mcp_tools(): array {
 
-		$widgets_cache_token = cache::token('backend_widgets', ['administrator', 'language']);
-		if (!$widgets = cache::get($widgets_cache_token)) {
+		$cache_token = cache::token('backend_mcp_tools', ['administrator', 'language']);
+		if (!$toolsets = cache::get($cache_token)) {
 
-			$widgets = [];
+			$toolsets = [];
 
-			foreach (scandir('app://backend/widgets/') as $folder_name) {
+			if (is_dir('app://backend/apps/mcp/')) {
+				foreach (scandir('app://backend/apps/mcp/') as $folder_name) {
 
-				if (preg_match('#\.disabled$#', $folder_name)) continue;
+					if (preg_match('#\.disabled/$#', $folder_name)) continue;
 
-				$id = basename($folder_name);
-				$directory = 'app://backend/widgets/'. $folder_name .'/';
+					$id = basename($folder_name);
+					$directory = 'app://backend/apps/mcp/'. $folder_name .'/';
 
-				if (in_array($directory, ['.', '..']) || !is_dir($directory)) continue;
-				if (!$config = require $directory . 'config.inc.php') continue;
+					if (in_array($directory, ['.', '..']) || !is_dir($directory)) continue;
+					if (!$config = require $directory . 'config.inc.php') continue;
 
-				$widgets[$id] = array_merge(['id' => $id, 'directory' => $directory], $config);
-			}
-
-			uasort($widgets, function($a, $b) use ($widgets) {
-
-				if (!isset($a['priority'])) $a['priority'] = 0;
-				if (!isset($b['priority'])) $b['priority'] = 0;
-
-				if ($a['priority'] == $b['priority']) {
-					return ($a['name'] < $b['name']) ? -1 : 1;
+					$toolsets[$id] = array_merge(['id' => $id, 'directory' => $directory], $config);
 				}
 
-				return ($a['priority'] < $b['priority']) ? -1 : 1;
-			});
+				uasort($toolsets, function($a, $b) use ($toolsets) {
+					if (!isset($a['priority'])) $a['priority'] = 0;
+					if (!isset($b['priority'])) $b['priority'] = 0;
+					if ($a['priority'] == $b['priority']) {
+						return ($a['name'] < $b['name']) ? -1 : 1;
+					}
+					return ($a['priority'] < $b['priority']) ? -1 : 1;
+				});
+			}
 
-			cache::set($widgets_cache_token, $widgets);
+			cache::set($cache_token, $toolsets);
 		}
 
-		return $widgets;
+		return $toolsets;
 	}
+
 
 	function admin_get_mcp_tools(): array {
 
@@ -134,4 +135,42 @@
 		}
 
 		return $toolsets;
+	}
+
+	function admin_get_widgets(): array {
+
+		$widgets_cache_token = cache::token('backend_widgets', ['administrator', 'language']);
+		if (!$widgets = cache::get($widgets_cache_token)) {
+
+			$widgets = [];
+
+			foreach (scandir('app://backend/widgets/') as $folder_name) {
+
+				if (preg_match('#\.disabled/$#', $folder_name)) continue;
+
+				$id = basename($folder_name);
+				$directory = 'app://backend/widgets/'. $folder_name .'/';
+
+				if (in_array($directory, ['.', '..']) || !is_dir($directory)) continue;
+				if (!$config = require $directory . 'config.inc.php') continue;
+
+				$widgets[$id] = array_merge(['id' => $id, 'directory' => $directory], $config);
+			}
+
+			uasort($widgets, function($a, $b) use ($widgets) {
+
+				if (!isset($a['priority'])) $a['priority'] = 0;
+				if (!isset($b['priority'])) $b['priority'] = 0;
+
+				if ($a['priority'] == $b['priority']) {
+					return ($a['name'] < $b['name']) ? -1 : 1;
+				}
+
+				return ($a['priority'] < $b['priority']) ? -1 : 1;
+			});
+
+			cache::set($widgets_cache_token, $widgets);
+		}
+
+		return $widgets;
 	}

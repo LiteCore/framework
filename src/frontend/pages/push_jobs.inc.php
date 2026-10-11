@@ -6,9 +6,14 @@
 	header('X-Robots-Tag: noindex');
 	header('Content-type: text/plain; charset='. mb_http_output());
 
-	$last_run = strtotime(settings::get('jobs_last_run'));
-	if (date('Ymdh', $last_run) == date('Ymdh') && floor(date('i', $last_run)/5) == floor(date('i')/5)) {
-		die('Zzz...');
+	if (!is_cli()) {
+		if ($last_push = settings::get('jobs_last_push')) {
+			$last_push = strtotime($last_push);
+			if (date('Ymdh', $last_push) == date('Ymdh') && floor(date('i', $last_push)/5) == floor(date('i')/5)) {
+				header('HTTP/1.1 429 Too Many Requests');
+				die('Zzz...');
+			}
+		}
 	}
 
 	session::close();
@@ -16,7 +21,7 @@
 	database::query(
 		"update ". DB_PREFIX ."settings
 		set value = '". date('Y-m-d H:i:s') ."'
-		where `key` in ('jobs_last_push', 'jobs_last_run')
+		where `key` = 'jobs_last_push'
 		limit 1;"
 	);
 

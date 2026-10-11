@@ -1,4 +1,4 @@
-<ul class="breadcrumbs shadow">
+<ul class="breadcrumbs">
 <?php
 	foreach ($breadcrumbs as $breadcrumb) {
 		if (!empty($breadcrumb['link'])) {

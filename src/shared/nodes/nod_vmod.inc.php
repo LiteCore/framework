@@ -122,8 +122,8 @@
 				$serialized = json_encode([
 					'modifications' => self::$_modifications,
 					'index' => self::$_files_to_modifications,
-					//), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-				], JSON_UNESCAPED_SLASHES);
+				//), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+				], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
 				file_put_contents($cache_file, $serialized, LOCK_EX);
 			}
@@ -134,7 +134,7 @@
 		## Node specific methods
 
 		// Return a modified file
-		public static function check($file) {
+		public static function check(string $file): string {
 
 			// Halt if there is nothing to modify
 			if (!self::$enabled || !$file || !self::$_files_to_modifications) {

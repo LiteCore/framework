@@ -4,7 +4,7 @@
 
 		public static $data;
 
-		public static function init() {
+		public static function init(): void {
 
 			if (empty(session::$data['administrator']) || !is_array(session::$data['administrator'])) {
 				self::reset();

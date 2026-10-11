@@ -105,7 +105,7 @@
 							if (!in_array($language_code, $installed_language_codes)) continue;
 
 							$current_value = database::query(
-								"select json_unquote(coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '')) as v
+								"select coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '') as v
 								from ". DB_PREFIX ."translations
 								where code = '". database::input($row['code']) ."'
 								limit 1;"
@@ -205,7 +205,7 @@
 			if (in_array('translations', $_POST['collections'])) {
 				$sql_union[] = (
 					"select 'translation' as entity, frontend, backend, code, updated_at, html,
-					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "json_unquote(coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '')) as `text_". database::identifier($language_code) ."`")) ."
+					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '') as `text_". database::identifier($language_code) ."`")) ."
 					from ". DB_PREFIX ."translations
 					where code not regexp '^(settings_group:|settings_key:|cm|job|om|ot|pm|sm)_'"
 				);
@@ -214,7 +214,7 @@
 			if (in_array('modules', $_POST['collections'])) {
 				$sql_union[] = (
 					"select 'translation' as entity, frontend, backend, code, updated_at, html,
-					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "json_unquote(coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '')) as `text_". database::identifier($language_code) ."`")) ."
+					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '') as `text_". database::identifier($language_code) ."`")) ."
 					from ". DB_PREFIX ."translations
 					where code regexp '^(cm|job|om|ot|pm|sm)_'"
 				);
@@ -223,7 +223,7 @@
 			if (in_array('settings_groups', $_POST['collections'])) {
 				$sql_union[] = (
 					"select 'translation' as entity, frontend, backend, code, updated_at, html,
-					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "json_unquote(coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '')) as `text_". database::identifier($language_code) ."`")) ."
+					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '') as `text_". database::identifier($language_code) ."`")) ."
 					from ". DB_PREFIX ."translations
 					where code regexp '^settings_group:'"
 				);
@@ -232,7 +232,7 @@
 			if (in_array('settings', $_POST['collections'])) {
 				$sql_union[] = (
 					"select 'translation' as entity, frontend, backend, code, updated_at, html,
-					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "json_unquote(coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '')) as `text_". database::identifier($language_code) ."`")) ."
+					". implode(", ", f::array_each($_POST['language_codes'], fn($language_code) => "coalesce(json_value(`text`, '$.". database::input($language_code) ."'), '') as `text_". database::identifier($language_code) ."`")) ."
 					from ". DB_PREFIX ."translations
 					where code regexp '^settings_key:'"
 				);
