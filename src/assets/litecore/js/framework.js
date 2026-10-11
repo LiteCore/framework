@@ -1,9 +1,9 @@
 /*!
- * LiteCart.net v3.0.0 - Official website
- * @link https://www.litecart.net/
- * @license UNLICENSED
- * @author T. Almroth
- */
+	LiteCart v3.0.0 - Superfast, lightweight e-commerce platform built built with for simplicity.
+	Link: https://www.litecart.net/
+	License: CC-BY-ND-4.0
+	Author: T. Almroth, LiteCart AB
+*/
 
 /* Minimal waitFor() implementation
  * Calls callback when objectName is defined in the global scope
@@ -412,7 +412,7 @@ waitFor('jQuery', ($) => {
 		$(this).closest('.dropdown').toggleClass('open');
 	});
 
-	$(document).on('click', '.dropdown-item a,button,input[type="radio"]', function(e) {
+	$(document).on('click', '.dropdown-item a, .dropdown-item button, .dropdown-item input[type="radio"]', function(e) {
 		$(this).closest('.dropdown').removeClass('open');
 	});
 
@@ -449,7 +449,7 @@ waitFor('jQuery', ($) => {
 	$(':input[required]').closest('.form-group').addClass('required');
 
 	// Dropdown Select
-	$('.dropdown .form-select + .dropdown-menu :input').on('input', function(e) {
+	function updateDropdownLabel() {
 
 		const $dropdown = $(this).closest('.dropdown');
 
@@ -478,8 +478,13 @@ waitFor('jQuery', ($) => {
 
 		$dropdown.find('.form-select').text( values.join(', ') );
 		$dropdown.removeClass('open');
+	}
 
-	}).trigger('input');
+	$('.dropdown .form-select + .dropdown-menu :input').on('input', updateDropdownLabel);
+
+	// Initialize dropdown labels on page load by calling the handler directly,
+	// without dispatching input events (which would trigger other listeners).
+	$('.dropdown .form-select + .dropdown-menu :input').each(updateDropdownLabel);
 
 	// Input Number Decimals
 	$('body').on('change', 'input[type="number"][data-decimals]', function() {
@@ -492,9 +497,9 @@ waitFor('jQuery', ($) => {
 
 });
 
+// Form Input Tags
 waitFor('jQuery', ($) => {
 
-	// Form Input Tags
 	$('input[data-toggle="tags"]').each(function() {
 
 		let $originalInput = $(this);
@@ -514,6 +519,8 @@ waitFor('jQuery', ($) => {
 			input = input.trim();
 
 			if (!input) return;
+
+			if ($.inArray(input, $tagField.tags) !== -1) return;
 
 			$tagField.tags.push(input);
 
@@ -544,6 +551,116 @@ waitFor('jQuery', ($) => {
 			$tagField.trigger('change');
 		};
 
+		// Optional remote lookup via data-source
+		let source = $originalInput.data('source');
+
+		if (source) {
+
+			let $suggestions = $('<ul class="suggestions"></ul>'),
+				xhr = null,
+				active = -1,
+				timer = null;
+
+			$tagField.append($suggestions);
+
+			$tagField.close = function() {
+				active = -1;
+				$suggestions.html('').removeClass('open');
+			};
+
+			$tagField.search = function(query) {
+
+				if (xhr) xhr.abort();
+
+				$tagField.close();
+
+				if (query.length < 2) return;
+
+				xhr = $.ajax({
+					type: 'get',
+					url: source,
+					dataType: 'json',
+					data: {
+						query: query,
+					},
+					success: function(results) {
+
+						if (!$.isArray(results)) return;
+
+						$.each(results, function(i, result) {
+
+							let $option = $('<li></li>');
+
+							$option.text(result.name || result.id || result);
+							$option.data('id', result.id || result);
+
+							$suggestions.append($option);
+						});
+
+						$suggestions.toggleClass('open', !!$suggestions.children().length);
+					},
+				});
+			};
+
+			$tagField.on('input', '.input', function() {
+				let query = $(this).text();
+				clearTimeout(timer);
+				timer = setTimeout(function() {
+					$tagField.search(query.trim());
+				}, 250);
+			});
+
+			$tagField.on('keydown', '.input', function(e) {
+
+				if (!$suggestions.hasClass('open')) return;
+
+				let $options = $suggestions.children();
+
+				switch (e.which) {
+
+					case 38: // Arrow up
+						e.preventDefault();
+						active = (active <= 0) ? $options.length - 1 : active - 1;
+						break;
+
+					case 40: // Arrow down
+						e.preventDefault();
+						active = (active + 1 >= $options.length) ? 0 : active + 1;
+						break;
+
+					case 13: // Enter
+						e.preventDefault();
+						e.stopImmediatePropagation();
+						$options.eq(active).trigger('mousedown');
+						return false;
+
+					case 27: // Escape
+						e.preventDefault();
+						e.stopImmediatePropagation();
+						$tagField.close();
+						return false;
+				}
+
+				$options.removeClass('active');
+				$options.eq(active).addClass('active');
+			});
+
+			$tagField.on('mousedown', '.suggestions li', function(e) {
+
+				e.preventDefault();
+
+				$tagField.add($(this).data('id'));
+				$('.input', $tagField).text('').focus();
+				$tagField.close();
+			});
+
+			$tagField.on('blur', '.input', function() {
+				setTimeout(function() {
+					$tagField.close();
+				}, 150);
+			});
+		}
+
 		let tags = $.grep($originalInput.val().split(/\s*,\s*/), function(value) {
 			return value;
 		});
@@ -553,11 +670,20 @@ waitFor('jQuery', ($) => {
 		});
 
 		$tagField.on('keypress', '.input', function(e) {
-			if (e.which == 44 || e.which == 13) { // Comma or enter
+			if (e.which == 44) { // Comma
 				e.preventDefault();
 				$tagField.add($(this).text());
 				$(this).text('');
+				if ($tagField.close) $tagField.close();
 			}
+		});
+
+		$tagField.on('keydown', '.input', function(e) {
+			if (e.which != 13) return;
+			e.preventDefault();
+			$tagField.add($(this).text());
+			$(this).text('');
+			if ($tagField.close) $tagField.close();
 		});
 
 		$tagField.on('blur', '.input', function() {
@@ -570,13 +696,34 @@ waitFor('jQuery', ($) => {
 		});
 
 		$tagField.on('change', function() {
+
 			$originalInput.val($tagField.tags.join(','));
+
+			// Array-style names post one hidden field per tag
+			if (/\[\]$/.test($originalInput.attr('name'))) {
+
+				$originalInput.prop('disabled', true);
+
+				$originalInput.siblings('[data-tags-array]').remove();
+
+				$.each($tagField.tags, function(i, tag) {
+					$('<input>', {
+						type: 'hidden',
+						name: $originalInput.attr('name'),
+						'data-tags-array': '1',
+						value: tag,
+					}).insertAfter($originalInput);
+				});
+			}
 		});
+
+		$originalInput.data('tags', $tagField);
 
 		$(this).hide().after($tagField);
 	});
 
 });
+
 
 waitFor('jQuery', ($) => {
 	'use strict';
@@ -1084,12 +1231,24 @@ waitFor('jQuery', ($) => {
 
 waitFor('jQuery', ($) => {
 
-	// Alerts
+	// Auto-dismiss after 20s
+	window._noticesTimeoutId = window.setTimeout(function() {
+		$('.notices').fadeOut('slow');
+	}, 20000);
+
+	// Close: alert
 	$('body').on('click', '.alert .close', function(e) {
 		e.preventDefault();
 		$(this).closest('.alert').fadeOut('fast', function() {
 			$(this).remove();
 		});
+	});
+
+	// Close: notice (immediate remove + cancel auto-dismiss)
+	$('body').on('click', '.notice .close', function(e) {
+		e.preventDefault();
+		clearTimeout(window._noticesTimeoutId);
+		$(this).closest('.notice').remove();
 	});
 
 });
@@ -1390,10 +1549,10 @@ waitFor('jQuery', ($) => {
 
 /* Minimal waitFor() implementation
 	Calls callback when objectName is defined in the global scope
-	waitTime is the time between retries, in milliseconds (default 50ms)
-	retries is the number of times to retry before giving up (default 100)
+	waitTime is the time between retries, in milliseconds (default 25ms)
+	retries is the number of times to retry before giving up (default 200)
  */
-window.waitFor = (objectName, callback, waitTime=50, retries=100) => {
+window.waitFor = (objectName, callback, waitTime=25, retries=200) => {
 
 	if (typeof(objectName) !== 'string') {
 		throw new TypeError('First argument to waitFor() must be a string');

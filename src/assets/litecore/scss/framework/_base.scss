@@ -128,13 +128,10 @@ fieldset {
 	legend {
 		display: table;
 		max-width: 100%;
-		font-size: .8em;
 		font-weight: 500;
-		text-transform: uppercase;
-		letter-spacing: .04em;
 		padding: 0 1em;
 		white-space: normal;
-		color: var(--table-header-text-color, inherit);
+		color: inherit;
 	}
 
 	&:disabled {
@@ -180,6 +177,10 @@ input::-webkit-file-upload-button {
 textarea {
 	tab-size: 2;
 	overflow: auto;
+}
+
+th {
+	text-align: start;
 }
 
 details {

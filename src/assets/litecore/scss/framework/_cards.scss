@@ -6,19 +6,20 @@
 	color: var(--card-text-color);
 	border: var(--card-border-width) solid var(--card-border-color);
 	box-shadow: var(--card-shadow);
-	margin-bottom: var(--gutter-y);
+	margin-bottom: 1.5em;
 	border-radius: var(--border-radius);
 
 	.card-header,
 	.card-filter,
 	.card-body,
 	.card-footer {
-		padding: 1em;
+		padding: 1.5em;
 	}
 
 	.card-filter {
 		display: flex;
 		gap: 1em;
+
 		.expandable {
 			flex: 1;
 		}
@@ -26,14 +27,8 @@
 
 	.card-action {
 		position: absolute;
-		top: 1em;
-		inset-inline-end: 1em;
-		display: flex;
-		gap: .5em;
-	}
-
-	> *[class*="card-"]:first-child {
-		border-top: var(--card-border-width) solid var(--card-border-color);
+		top: 1.5em;
+		inset-inline-end: 1.5em;
 	}
 
 	> *[class*="card-"]:first-child {
@@ -41,15 +36,14 @@
 		border-start-end-radius: var(--border-radius);
 	}
 
-	> *[class*="card-"]:last-child,
-	> form:last-child *[class*="card-"]:last-child {
+	> *[class*="card-footer"]:last-child {
 		border-end-start-radius: var(--border-radius);
 		border-end-end-radius: var(--border-radius);
 	}
 
 	> table,
 	> form > table {
-		margin: 1em 0;
+		margin: 1.5em 0;
 	}
 
 	.card-header {
@@ -66,7 +60,7 @@
 	}
 
 	.card-header,
-	.card-body {
+	.card-body{
 		> *:first-child {
 			margin-top: 0;
 		}
