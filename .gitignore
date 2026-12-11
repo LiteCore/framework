@@ -2,33 +2,32 @@
 # Application Files #
 #####################
 
-!src/**/index.html
-!src/**/.htaccess
+!/src/**/index.html
+!/src/**/.htaccess
 
-migrations/.migrated
-src/.well-known/*
-src/cgi-bin/*
-src/storage/addons/.*
-src/storage/addons/.cache/*
-src/storage/backups/*
-src/storage/cache/*
-src/storage/data/*
-src/storage/logs/*
-src/storage/images/*
-src/vendor/*
+/migrations/.migrated
+/src/.well-known/
+/src/assets/litecore/svgs/
+/src/cgi-bin/
+/src/storage/addons/
+/src/storage/addons/.cache/
+/src/storage/backups/
+/src/storage/cache/
+/src/storage/data/
+/src/storage/logs/
+/src/storage/images/
+/src/vendor/
 
-src/storage/config.inc.php
-src/vendor/composer.lock
-src/.htaccess
-src/.user.ini
-src/favicon.ico
-src/google*.html
-src/php.ini
-src/robots.txt
-package-lock.json
-
-google*.html
-BingSiteAuth.xml
+/src/storage/config.inc.php
+/src/vendor/composer.lock
+/src/.htaccess
+/src/.user.ini
+/src/BingSiteAuth.xml
+/src/favicon.ico
+/src/google*.html
+/src/php.ini
+/src/robots.txt
+/package-lock.json
 
 #####################
 # Development files #
@@ -43,10 +42,10 @@ node_modules/
 *.lnk
 
 # Playwright
-playwright/.auth/
-playwright-report/
-test-results/
-.playwright/
+/playwright/.auth/
+/playwright-report/
+/test-results/
+/.playwright/
 
 ######################
 # OS generated files #

@@ -104,30 +104,30 @@ table tbody .toggle {
 <div class="card">
 	<div class="card-header">
 		<div class="card-title">
-			<?php echo $app_icon; ?> <?php echo t('title_pages', 'Pages'); ?>
+			<?= $app_icon ?> <?= t('title_pages', 'Pages') ?>
 		</div>
 	</div>
 
 	<div class="card-action">
-		<?php echo f::form_button_link(document::ilink(__APP__.'/edit_page'), t('title_create_new_page', 'Create New Page'), [], 'add'); ?>
+		<?= f::form_button_link(document::ilink(__APP__.'/edit_page'), t('title_create_new_page', 'Create New Page'), [], 'add') ?>
 	</div>
 
-	<?php echo f::form_begin('search_form', 'get'); ?>
+	<?= f::form_begin('search_form', 'get') ?>
 		<div class="card-filter">
-			<div class="expandable"><?php echo f::form_input_search('query', true, ['placeholder' => t('text_search_phrase_or_keyword', 'Search phrase or keyword')]); ?></div>
-			<?php echo f::form_button('filter', t('title_search', 'Search'), 'submit'); ?>
+			<div class="expandable"><?= f::form_input_search('query', true, ['placeholder' => t('text_search_phrase_or_keyword', 'Search phrase or keyword')]) ?></div>
+			<?= f::form_button('filter', t('title_search', 'Search'), 'submit') ?>
 		</div>
-	<?php echo f::form_end(); ?>
+	<?= f::form_end() ?>
 
-	<?php echo f::form_begin('pages_form', 'post'); ?>
+	<?= f::form_begin('pages_form', 'post') ?>
 
 		<table class="table data-table">
 			<thead>
 				<tr>
-					<th><?php echo f::draw_fonticon('icon-square-check', 'data-toggle="checkbox-toggle"'); ?></th>
+					<th><?= f::draw_fonticon('icon-square-check', 'data-toggle="checkbox-toggle"') ?></th>
 					<th></th>
-					<th><?php echo t('title_id', 'ID'); ?></th>
-					<th class="main" style="padding-inline-start: 30px;"><?php echo t('title_title', 'Title'); ?></th>
+					<th><?= t('title_id', 'ID') ?></th>
+					<th class="main" style="padding-inline-start: 30px;"><?= t('title_title', 'Title') ?></th>
 					<th></th>
 				</tr>
 			</thead>
@@ -157,12 +157,12 @@ table tbody .toggle {
 
 		foreach ($pages as $page) {
 ?>
-				<tr class="<?php echo empty($page['status']) ? 'semi-transparent' : ''; ?>">
-					<td><?php echo f::form_checkbox('pages[]', $page['id']); ?></td>
-					<td><?php echo f::draw_fonticon($page['status'] ? 'on' : 'off'); ?></td>
-					<td><?php echo $page['id']; ?></td>
-					<td><?php echo f::draw_fonticon('icon-file-o'); ?> <a class="link" href="<?php echo document::href_ilink(__APP__.'/edit_page', ['page_id' => $page['id']]); ?>"><?php echo $page['title']; ?></a></td>
-					<td class="text-end"><a class="btn btn-default btn-sm" href="<?php echo document::href_ilink(__APP__.'/edit_page', ['page_id' => $page['id']]); ?>" title="<?php echo t('title_edit', 'Edit'); ?>"><?php echo f::draw_fonticon('edit'); ?></a></td>
+				<tr class="<?= empty($page['status']) ? 'semi-transparent' : '' ?>">
+					<td><?= f::form_checkbox('pages[]', $page['id']) ?></td>
+					<td><?= f::draw_fonticon($page['status'] ? 'on' : 'off') ?></td>
+					<td><?= $page['id'] ?></td>
+					<td><?= f::draw_fonticon('icon-file-o') ?> <a class="link" href="<?= document::href_ilink(__APP__.'/edit_page', ['page_id' => $page['id']]) ?>"><?= $page['title'] ?></a></td>
+					<td class="text-end"><a class="btn btn-default btn-sm" href="<?= document::href_ilink(__APP__.'/edit_page', ['page_id' => $page['id']]) ?>" title="<?= t('title_edit', 'Edit') ?>"><?= f::draw_fonticon('edit') ?></a></td>
 				</tr>
 <?php
 		}
@@ -206,15 +206,15 @@ table tbody .toggle {
 					$icon = '<span class="toggle"></span>';
 				}
 ?>
-				<tr class="<?php echo empty($page['status']) ? 'semi-transparent' : ''; ?>">
-					<td><?php echo f::form_checkbox('pages[]', $page['id']); ?></td>
-					<td><?php echo f::draw_fonticon($page['status'] ? 'on' : 'off'); ?></td>
-					<td><?php echo $page['id']; ?></td>
-					<td style="padding-inline-start: <?php echo $depth * 30; ?>px">
-						<?php echo $icon; ?>
-						<a class="link" href="<?php echo document::href_ilink(__APP__.'/edit_page', ['page_id' => $page['id']]); ?>"><?php echo $page['title']; ?></a>
+				<tr class="<?= empty($page['status']) ? 'semi-transparent' : '' ?>">
+					<td><?= f::form_checkbox('pages[]', $page['id']) ?></td>
+					<td><?= f::draw_fonticon($page['status'] ? 'on' : 'off') ?></td>
+					<td><?= $page['id'] ?></td>
+					<td style="padding-inline-start: <?= $depth * 30 ?>px">
+						<?= $icon ?>
+						<a class="link" href="<?= document::href_ilink(__APP__.'/edit_page', ['page_id' => $page['id']]) ?>"><?= $page['title'] ?></a>
 					</td>
-					<td class="text-end"><a class="btn btn-default btn-sm" href="<?php echo document::href_ilink(__APP__.'/edit_page', ['page_id' => $page['id']]); ?>" title="<?php echo t('title_edit', 'Edit'); ?>"><?php echo f::draw_fonticon('edit'); ?></a></td>
+					<td class="text-end"><a class="btn btn-default btn-sm" href="<?= document::href_ilink(__APP__.'/edit_page', ['page_id' => $page['id']]) ?>" title="<?= t('title_edit', 'Edit') ?>"><?= f::draw_fonticon('edit') ?></a></td>
 				</tr>
 <?php
 				if (in_array($page['id'], $_GET['expanded'])) {
@@ -237,41 +237,41 @@ table tbody .toggle {
 
 			<tfoot>
 				<tr>
-					<td colspan="5"><?php echo t('title_pages', 'Pages'); ?>: <?php echo language::number_format($num_rows); ?></td>
+					<td colspan="5"><?= t('title_pages', 'Pages') ?>: <?= language::number_format($num_rows) ?></td>
 				</tr>
 			</tfoot>
 		</table>
 
 		<div class="card-body">
 			<fieldset id="actions">
-				<legend><?php echo t('text_with_selected', 'With selected'); ?>:</legend>
+				<legend><?= t('text_with_selected', 'With selected') ?>:</legend>
 
 				<ul class="flex flex-columns">
 					<li>
 						<div class="btn-group">
-							<?php echo f::form_button('enable', t('title_enable', 'Enable'), 'submit', [], 'on'); ?>
-							<?php echo f::form_button('disable', t('title_disable', 'Disable'), 'submit', [], 'off'); ?>
+							<?= f::form_button('enable', t('title_enable', 'Enable'), 'submit', [], 'on') ?>
+							<?= f::form_button('disable', t('title_disable', 'Disable'), 'submit', [], 'off') ?>
 						</div>
 					</li>
 					<li>
-						<?php echo f::form_select_page('page_id', true); ?>
+						<?= f::form_select_page('page_id', true) ?>
 					</li>
 					<li>
-						<?php echo f::form_button('move', t('title_move', 'Move'), 'submit', ['onclick' => 'if (!confirm(\'' . str_replace("'", "\\\'", t('text_are_you_sure', 'Are you sure?')) . '\')) return false;']); ?>
+						<?= f::form_button('move', t('title_move', 'Move'), 'submit', ['onclick' => 'if (!confirm(\'' . str_replace("'", "\\\'", t('text_are_you_sure', 'Are you sure?')) . '\')) return false;']) ?>
 					</li>
 					<li>
-						<?php echo f::form_button('delete', t('title_delete', 'Delete'), 'submit', ['formnovalidate' => '', 'class' => 'btn btn-danger', 'onclick' => 'if (!confirm(\'' . str_replace("'", "\\\'", t('text_are_you_sure', 'Are you sure?')) . '\')) return false;']); ?>
+						<?= f::form_button('delete', t('title_delete', 'Delete'), 'submit', ['formnovalidate' => '', 'class' => 'btn btn-danger', 'onclick' => 'if (!confirm(\'' . str_replace("'", "\\\'", t('text_are_you_sure', 'Are you sure?')) . '\')) return false;']) ?>
 					</li>
 				</ul>
 			</fieldset>
 		</div>
 
-	<?php echo f::form_end(); ?>
+	<?= f::form_end() ?>
 
 
 	<?php if ($num_pages > 1) { ?>
 	<div class="card-footer">
-		<?php echo f::draw_pagination($num_pages); ?>
+		<?= f::draw_pagination($num_pages) ?>
 	</div>
 	<?php } ?>
 </div>

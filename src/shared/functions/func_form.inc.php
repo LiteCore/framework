@@ -1006,7 +1006,7 @@
 
 		$attributes = is_array($attributes) ? $attributes : form_attributes($attributes);
 
-		return f::draw_element('div', ['class' => 'form-switch', ...$attributes], f::draw_element('label', [], f::draw_element('input', ['type' => 'checkbox', 'name' => $name, 'value' => 1, 'hidden' => '', ...($input ? ['checked' => true] : [])])));
+		return f::draw_element('div', ['class' => 'form-switch', ...$attributes], f::draw_element('label', [], f::draw_element('input', ['type' => 'checkbox', 'name' => $name, 'value' => 1, 'hidden' => '', ...($input ? ['checked' => true] : [])]) . f::draw_element('span', ['class' => 'switch'])));
 	}
 
 	function form_textarea(string $name, bool|string $input=true, array|string $attributes=[]): string {
@@ -1020,7 +1020,7 @@
 		return f::draw_element('textarea', ['class' => 'form-input', 'name' => $name, ...$attributes], f::escape_html($input));
 	}
 
-	function form_toggle(string $name, string|array $options='t/f', bool|string $input=true, array|string $attributes=[]): string {
+	function form_toggle(string $name, string|array|null $options='t/f', bool|array|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);

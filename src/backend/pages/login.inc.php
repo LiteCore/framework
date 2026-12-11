@@ -396,12 +396,12 @@ body {
 		<?= f::form_input_hidden('login', 'true') ?>
 		<?= f::form_input_hidden('redirect_url', true) ?>
 
-		<div class="card" style="margin: 0;">
-			<div class="card-header text-center">
+		<article class="card" style="margin: 0;">
+			<header class="card-header text-center">
 				<a href="<?= document::href_ilink('') ?>">
 					<img src="<?= document::href_rlink('storage://images/logotype.png') ?>" alt="<?= settings::get('site_name') ?>">
 				</a>
-			</div>
+			</header>
 
 			<div class="card-body">
 
@@ -424,7 +424,7 @@ body {
 				</div>
 			</div>
 
-			<div class="card-footer">
+			<footer class="card-footer">
 				<div class="grid">
 					<div class="col-md-6 text-start">
 						<a class="btn btn-unstyled btn-lg" href="<?= document::href_ilink('f:') ?>">
@@ -435,9 +435,9 @@ body {
 						<?= f::form_button('login', t('title_login', 'Login'), 'submit', ['class' => 'btn btn-default btn-lg']) ?>
 					</div>
 				</div>
-			</div>
+			</footer>
 
-		</div>
+		</article>
 
 	<?= f::form_end() ?>
 </div>

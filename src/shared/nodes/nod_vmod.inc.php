@@ -61,6 +61,8 @@
 
 				$vmod = FS_DIR_STORAGE .'addons/'.$folder.'/vmod.xml';
 
+				if (!is_file($vmod)) continue;
+
 				if (filemtime($vmod) > $last_modified) {
 					$last_modified = filemtime($vmod);
 				}
@@ -115,6 +117,7 @@
 					if (in_array($folder, ['.', '..', '.cache'])) continue;
 					if (!is_dir(FS_DIR_STORAGE .'addons/'.$folder)) continue;
 					if (preg_match('#\.disabled$#', $folder)) continue;
+					if (!is_file(FS_DIR_STORAGE .'addons/'. $folder .'/vmod.xml')) continue;
 					self::load(FS_DIR_STORAGE .'addons/'. $folder .'/vmod.xml');
 				}
 
@@ -300,7 +303,7 @@
 
 				// Get XML file contents
 				if (!$xml = file_get_contents($file)) {
-					throw new Error('Could not read file');
+					throw new \Exception('Could not read file');
 				}
 
 				// Normalize line endings

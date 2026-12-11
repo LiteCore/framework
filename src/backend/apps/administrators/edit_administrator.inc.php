@@ -162,12 +162,12 @@
 	}
 
 ?>
-<div class="card">
-	<div class="card-header">
+<article class="card">
+	<header class="card-header">
 		<div class="card-title">
 			<?= $app_icon ?> <?= !empty($administrator->data['username']) ? t('title_edit_administrator', 'Edit Administrator') : t('title_create_new_administrator', 'Create New Administrator') ?>
 		</div>
-	</div>
+	</header>
 
 	<div class="card-body">
 		<?= f::form_begin('administrator_form', 'post', false, false, ['autocomplete' => 'off']) ?>
@@ -427,7 +427,7 @@
 
 		<?= f::form_end() ?>
 	</div>
-</div>
+</article>
 
 <script>
 

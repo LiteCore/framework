@@ -411,12 +411,12 @@ textarea.warning {
 }
 </style>
 
-<div class="card">
-	<div class="card-header">
+<article class="card">
+	<header class="card-header">
 		<div class="card-title">
 			<?= $app_icon ?> <?= !empty($addon->data['id']) ? t('title_edit_addon', 'Edit Add-on') : t('title_create_new_addon', 'Create New Add-on') ?>
 		</div>
-	</div>
+	</header>
 
 	<?= f::form_begin('addon_form', 'post', false, true) ?>
 
@@ -822,7 +822,7 @@ textarea.warning {
 			</div>
 		</div>
 	<?= f::form_end() ?>
-</div>
+</article>
 
 <div id="modal-uninstall" style="display: none;">
 	<?= f::form_begin('uninstall_form', 'post') ?>

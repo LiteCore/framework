@@ -2,109 +2,62 @@
 
 	spl_autoload_register(function($class) {
 
-		switch (true) {
+		$file = match(true) {
 
 			// Abstract classes
-			case (preg_match('#^abs_#', $class)):
-
-				require 'app://shared/abstracts/' . $class . '.inc.php';
-				break;
+			(str_starts_with($class, 'abs_')) => 'app://shared/abstracts/' . $class . '.inc.php',
 
 			// Clients and wrappers
-			case (preg_match('#_client$#', $class)):
-
-				require 'app://shared/clients/' . $class . '.inc.php';
-				break;
+			(str_ends_with($class, '_client')) => 'app://shared/clients/' . $class . '.inc.php',
 
 			// Entities
-			case (preg_match('#^ent_#', $class)):
-
-				$file = 'app://shared/entities/' . $class . '.inc.php';
-				if (!is_file($file) && is_dir(FS_DIR_STORAGE . 'addons')) {
-					foreach (scandir(FS_DIR_STORAGE . 'addons') as $addon) {
-						if (in_array($addon, ['.', '..', '.cache'])) continue;
-						$candidate = FS_DIR_STORAGE . 'addons/' . $addon . '/includes/entities/' . $class . '.inc.php';
-						if (is_file($candidate)) {
-							require $candidate;
-							return;
-						}
-					}
-				}
-				require $file;
-				break;
+			(str_starts_with($class, 'ent_')) => 'app://shared/entities/' . $class . '.inc.php',
 
 			// Modules
-			case (preg_match('#^mod_#', $class)):
-
-				require 'app://shared/modules/' . $class . '.inc.php';
-				break;
+			(str_starts_with($class, 'mod_')) => 'app://shared/modules/' . $class . '.inc.php',
 
 			// Submodules
-			case (preg_match('#^job_#', $class)):
-				$file = match(strtok($class, '_')) {
-					'job' => FS_DIR_APP . 'shared/modules/jobs/' . $class . '.inc.php',
-					'tm' => FS_DIR_APP . 'shared/modules/translation/' . $class . '.inc.php',
-				};
-
-				// Patch modules for PHP 8.2 Compatibility
-				if (PHP_VERSION_ID >= 80200 && is_file($file)) {
-					$source = file_get_contents($file);
-					if (!preg_match('#\#\[AllowDynamicProperties\]#', $source)) {
-						$source = preg_replace('#([ \t]*)class [a-zA-Z0-9_-]+\s*?\{(\n|\r\n?)#', '$1#[AllowDynamicProperties]$2$0', $source);
-						file_put_contents($file, $source);
-					}
-				}
-
-				require $file;
-				break;
+			(str_starts_with($class, 'job_')) => 'app://shared/modules/jobs/' . $class . '.inc.php',
+			(str_starts_with($class, 'tm_')) => 'app://shared/modules/translation/' . $class . '.inc.php',
 
 			// References
-			case (preg_match('#^ref_#', $class)):
-
-				$file = 'app://shared/references/' . $class . '.inc.php';
-				if (!is_file($file) && is_dir(FS_DIR_STORAGE . 'addons')) {
-					foreach (scandir(FS_DIR_STORAGE . 'addons') as $addon) {
-						if (in_array($addon, ['.', '..', '.cache'])) continue;
-						$candidate = FS_DIR_STORAGE . 'addons/' . $addon . '/includes/references/' . $class . '.inc.php';
-						if (is_file($candidate)) {
-							require $candidate;
-							return;
-						}
-					}
-				}
-				require $file;
-				break;
+			(str_starts_with($class, 'ref_')) => 'app://shared/references/' . $class . '.inc.php',
 
 			// Routing modules
-			case (preg_match('#^url_#', $class)):
-
-				if (is_file($file = 'app://backend/routes/' . $class . '.inc.php')) require $file;
-				if (is_file($file = 'app://frontend/routes/' . $class . '.inc.php')) require $file;
-				break;
+			(str_starts_with($class, 'url_')) => is_file('app://backend/routes/' . $class . '.inc.php')
+				? 'app://backend/routes/' . $class . '.inc.php'
+				: 'app://frontend/routes/' . $class . '.inc.php',
 
 			// Stream wrappers
-			case (preg_match('#^stream_#', $class)):
-
-				require 'app://shared/streams/' . $class . '.inc.php';
-				break;
+			(str_starts_with($class, 'stream_')) => 'app://shared/streams/' . $class . '.inc.php',
 
 			// Types
-			case (preg_match('#^type_#', $class)):
-
-				require 'app://shared/types/' . $class . '.inc.php';
-				break;
+			(str_starts_with($class, 'type_')) => 'app://shared/types/' . $class . '.inc.php',
 
 			// System nodes
-			default:
+			default => 'app://shared/nodes/nod_' . $class . '.inc.php',
+		};
 
-				if (is_file($file = 'app://shared/nodes/nod_' . $class . '.inc.php')) {
-					require $file;
+		if (!is_file($file)) {
 
-					if (method_exists($class, 'init')) {
-						call_user_func([$class, 'init']); // As static classes do not have a __construct() (PHP #62860)
+			// Legacy add-on folders for entities and references
+			if (preg_match('#^app://shared/(entities|references)/#', $file)) {
+
+				foreach (glob(FS_DIR_STORAGE .'addons/*/includes/'. substr($file, strlen('app://shared/'))) as $candidate) {
+					if (is_file($candidate)) {
+						require $candidate;
+						return;
 					}
 				}
+			}
 
-				break;
+			return;
 		}
+
+		require $file;
+
+		if (str_starts_with($file, 'app://shared/nodes/nod_') && method_exists($class, 'init')) {
+			call_user_func([$class, 'init']); // As static classes do not have a __construct() (PHP #62860)
+		}
+
 	}, true, false);

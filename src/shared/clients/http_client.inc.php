@@ -58,10 +58,24 @@
 				// Process data for GET/HEAD requests
 				if (in_array($method, ['GET', 'HEAD'])) {
 
+					// Objects are no longer accepted by http_build_query() as of PHP 8.6
+					if (is_object($data)) {
+						$data = (function($value) {
+							if (is_object($value)) {
+								$value = get_object_vars($value);
+							}
+							if (is_array($value)) {
+								foreach ($value as $key => $item) {
+									$value[$key] = $self($item);
+								}
+							}
+							return $value;
+						})($data);
+					}
+
 					switch (true) {
 
 						case is_array($data):
-						case is_object($data):
 							$parts['query'] = (isset($parts['query']) ? $parts['query'] . '&' : '') . http_build_query($data);
 							break;
 

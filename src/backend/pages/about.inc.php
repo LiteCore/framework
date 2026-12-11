@@ -307,12 +307,12 @@
 
 <div class="tab-contents">
 	<div id="tab-system" class="tab-content active">
-		<div id="box-about" class="card">
-			<div class="card-header">
+		<article id="box-about" class="card">
+			<header class="card-header">
 				<div class="card-title">
 					<?= PLATFORM_NAME ?> <?= PLATFORM_VERSION ?>
 				</div>
-			</div>
+			</header>
 
 			<table class="table data-table">
 				<thead>
@@ -476,17 +476,17 @@
 					</tr>
 				</tbody>
 			</table>
-		</div>
+		</article>
 	</div>
 
 	<div id="tab-php-ini" class="tab-contents">
-		<div class="card">
-			<div class="card-header">
+		<article class="card">
+			<header class="card-header">
 				<div class="card-title">
 					<?= t('title_php_configuration', 'PHP Configuration') ?>
 				</div>
 				<div>&nbsp;</div>
-			</div>
+			</header>
 
 			<div class="card-action">
 				<?= f::form_input_search('filter', true, ['placeholder' => t('title_filter', 'Filter')]) ?>
@@ -509,16 +509,16 @@
 					<?php } ?>
 				</tbody>
 			</table>
-		</div>
+		</article>
 	</div>
 
 	<div id="tab-errors" class="tab-contents">
-		<div id="box-error-log" class="card">
-			<div class="card-header">
+		<article id="box-error-log" class="card">
+			<header class="card-header">
 				<div class="card-title">
 					<?= t('title_error_log', 'Error Log') ?>
 				</div>
-			</div>
+			</header>
 
 			<?= f::form_begin('errors_form', 'post') ?>
 
@@ -565,7 +565,7 @@
 				<?php } ?>
 
 			<?= f::form_end() ?>
-		</div>
+		</article>
 	</div>
 </div>
 

@@ -31,9 +31,9 @@ body {
 	display: block;
 	text-align: center;
 	padding: 30px;
-	border-radius: 0px 25px 0px 25px;
-	background: #fff;
-	box-shadow: 0px 0px 60px rgba(0,0,0,0.25);
+	border: 1px solid var(--card-border-color);
+	border-radius: var(--card-border-radius);
+	background: var(--card-background);
 	margin: 0 auto;
 	max-width: 640px;
 }

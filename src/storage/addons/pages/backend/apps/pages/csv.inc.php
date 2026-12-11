@@ -166,7 +166,7 @@
 <div class="card">
 	<div class="card-header">
 		<div class="card-title">
-			<?php echo $app_icon; ?> <?php echo t('title_csv_import_export', 'CSV Import/Export'); ?>
+			<?= $app_icon ?> <?= t('title_csv_import_export', 'CSV Import/Export') ?>
 		</div>
 	</div>
 
@@ -174,97 +174,97 @@
 		<div class="grid">
 
 			<div class="col-sm-6 col-lg-4">
-				<?php echo f::form_begin('import_form', 'post', '', true); ?>
+				<?= f::form_begin('import_form', 'post', '', true) ?>
 
 					<fieldset>
-						<legend><?php echo t('title_import', 'Import'); ?></legend>
+						<legend><?= t('title_import', 'Import') ?></legend>
 
 						<div class="form-group">
-							<label><?php echo t('title_csv_file', 'CSV File'); ?></label>
-							<?php echo f::form_input_file('file', ['accept' => '.csv, .dsv, .tab, .tsv']); ?>
+							<label><?= t('title_csv_file', 'CSV File') ?></label>
+							<?= f::form_input_file('file', ['accept' => '.csv, .dsv, .tab, .tsv']) ?>
 						</div>
 
 						<div class="grid">
 							<div class="form-group col-sm-6">
-								<label><?php echo t('title_delimiter', 'Delimiter'); ?></label>
-								<?php echo f::form_select('delimiter', ['' => t('title_auto', 'Auto') .' ('. t('text_default', 'default') .')', ',' => ',',  ';' => ';', "\t" => 'TAB', '|' => '|'], true); ?>
+								<label><?= t('title_delimiter', 'Delimiter') ?></label>
+								<?= f::form_select('delimiter', ['' => t('title_auto', 'Auto') .' ('. t('text_default', 'default') .')', ',' => ',',  ';' => ';', "\t" => 'TAB', '|' => '|'], true) ?>
 							</div>
 
 							<div class="form-group col-sm-6">
-								<label><?php echo t('title_enclosure', 'Enclosure'); ?></label>
-								<?php echo f::form_select('enclosure', ['"' => '" ('. t('text_default', 'default') .')'], true); ?>
+								<label><?= t('title_enclosure', 'Enclosure') ?></label>
+								<?= f::form_select('enclosure', ['"' => '" ('. t('text_default', 'default') .')'], true) ?>
 							</div>
 
 							<div class="form-group col-sm-6">
-								<label><?php echo t('title_escape_character', 'Escape Character'); ?></label>
-								<?php echo f::form_select('escapechar', ['"' => '" ('. t('text_default', 'default') .')', '\\' => '\\'], true); ?>
+								<label><?= t('title_escape_character', 'Escape Character') ?></label>
+								<?= f::form_select('escapechar', ['"' => '" ('. t('text_default', 'default') .')', '\\' => '\\'], true) ?>
 							</div>
 
 							<div class="form-group col-sm-6">
-								<label><?php echo t('title_charset', 'Charset'); ?></label>
-								<?php echo f::form_select_encoding('charset', !empty($_POST['charset']) ? true : 'UTF-8'); ?>
+								<label><?= t('title_charset', 'Charset') ?></label>
+								<?= f::form_select_encoding('charset', !empty($_POST['charset']) ? true : 'UTF-8') ?>
 							</div>
 						</div>
 
 						<div class="form-group">
-							<?php echo f::form_checkbox('reset', ['1', t('text_wipe_storage_clean_before_inserting_data', 'Wipe storage clean before inserting data')], true); ?>
-							<?php echo f::form_checkbox('insert', ['1', t('text_insert_new_entries', 'Insert new entries')], true); ?>
-							<?php echo f::form_checkbox('overwrite', ['1', t('text_overwrite_existing_entries', 'Overwrite existing entries')], true); ?>
+							<?= f::form_checkbox('reset', ['1', t('text_wipe_storage_clean_before_inserting_data', 'Wipe storage clean before inserting data')], true) ?>
+							<?= f::form_checkbox('insert', ['1', t('text_insert_new_entries', 'Insert new entries')], true) ?>
+							<?= f::form_checkbox('overwrite', ['1', t('text_overwrite_existing_entries', 'Overwrite existing entries')], true) ?>
 						</div>
 
-						<?php echo f::form_button('import', t('title_import', 'Import'), 'submit'); ?>
+						<?= f::form_button('import', t('title_import', 'Import'), 'submit') ?>
 					</fieldset>
 
-				<?php echo f::form_end(); ?>
+				<?= f::form_end() ?>
 			</div>
 
 			<div class="col-sm-6 col-lg-4">
-				<?php echo f::form_begin('export_form', 'post'); ?>
+				<?= f::form_begin('export_form', 'post') ?>
 
 					<fieldset>
-						<legend><?php echo t('title_export', 'Export'); ?></legend>
+						<legend><?= t('title_export', 'Export') ?></legend>
 
 						<div class="form-group">
-							<label><?php echo t('title_language', 'Language'); ?></label>
-							<?php echo f::form_select_language('language_code', true); ?>
+							<label><?= t('title_language', 'Language') ?></label>
+							<?= f::form_select_language('language_code', true) ?>
 						</div>
 
 						<div class="grid">
 							<div class="form-group col-sm-6">
-								<label><?php echo t('title_delimiter', 'Delimiter'); ?></label>
-								<?php echo f::form_select('delimiter', [',' => ', ('. t('text_default', 'default') .')', ';' => ';', "\t" => 'TAB', '|' => '|'], true); ?>
+								<label><?= t('title_delimiter', 'Delimiter') ?></label>
+								<?= f::form_select('delimiter', [',' => ', ('. t('text_default', 'default') .')', ';' => ';', "\t" => 'TAB', '|' => '|'], true) ?>
 							</div>
 
 							<div class="form-group col-sm-6">
-								<label><?php echo t('title_enclosure', 'Enclosure'); ?></label>
-								<?php echo f::form_select('enclosure', ['"' => '" ('. t('text_default', 'default') .')'], true); ?>
+								<label><?= t('title_enclosure', 'Enclosure') ?></label>
+								<?= f::form_select('enclosure', ['"' => '" ('. t('text_default', 'default') .')'], true) ?>
 							</div>
 
 							<div class="form-group col-sm-6">
-								<label><?php echo t('title_escape_character', 'Escape Character'); ?></label>
-								<?php echo f::form_select('escapechar', ['"' => '" ('. t('text_default', 'default') .')', '\\' => '\\'], true); ?>
+								<label><?= t('title_escape_character', 'Escape Character') ?></label>
+								<?= f::form_select('escapechar', ['"' => '" ('. t('text_default', 'default') .')', '\\' => '\\'], true) ?>
 							</div>
 
 							<div class="form-group col-sm-6">
-								<label><?php echo t('title_charset', 'Charset'); ?></label>
-								<?php echo f::form_select_encoding('charset', !empty($_POST['charset']) ? true : 'UTF-8'); ?>
+								<label><?= t('title_charset', 'Charset') ?></label>
+								<?= f::form_select_encoding('charset', !empty($_POST['charset']) ? true : 'UTF-8') ?>
 							</div>
 
 							<div class="form-group col-sm-6">
-								<label><?php echo t('title_line_ending', 'Line Ending'); ?></label>
-								<?php echo f::form_select('eol', ['Win', 'Mac', 'Linux'], true); ?>
+								<label><?= t('title_line_ending', 'Line Ending') ?></label>
+								<?= f::form_select('eol', ['Win', 'Mac', 'Linux'], true) ?>
 							</div>
 
 							<div class="form-group col-sm-6">
-								<label><?php echo t('title_output', 'Output'); ?></label>
-								<?php echo f::form_select('output', ['file' => t('title_file', 'File'), 'screen' => t('title_screen', 'Screen')], true); ?>
+								<label><?= t('title_output', 'Output') ?></label>
+								<?= f::form_select('output', ['file' => t('title_file', 'File'), 'screen' => t('title_screen', 'Screen')], true) ?>
 							</div>
 						</div>
 
-						<?php echo f::form_button('export', t('title_export', 'Export'), 'submit'); ?>
+						<?= f::form_button('export', t('title_export', 'Export'), 'submit') ?>
 					</fieldset>
 
-				<?php echo f::form_end(); ?>
+				<?= f::form_end() ?>
 			</div>
 		</div>
 	</div>
@@ -272,7 +272,7 @@
 
 <script>
 	$('form[name="import_form"] input[name="reset"]').click(function(){
-		if ($(this).is(':checked') && !confirm("<?php echo t('text_are_you_sure', 'Are you sure?'); ?>")) return false;
+		if ($(this).is(':checked') && !confirm("<?= t('text_are_you_sure', 'Are you sure?') ?>")) return false;
 	});
 
 	$('form[name="import_form"] input[name="insert"]').change(function(){

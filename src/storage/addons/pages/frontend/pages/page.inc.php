@@ -48,12 +48,12 @@
 	<article id="box-page" class="card">
 		<div class="card-header">
 			<div class="card-title">
-				<?php echo $title; ?>
+				<?= $title ?>
 			</div>
 		</div>
 
 		<div class="card-body">
-			<?php echo $content; ?>
+			<?= $content ?>
 		</div>
 	</article>
 </main>

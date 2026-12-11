@@ -56,6 +56,9 @@
 
 	$_partial->snippets['draw_menu_item'] = function($item, $indent = 0, $is_dropdown_item=false) use (&$draw_menu_item) {
 
+		$current_path = strtok($_SERVER['REQUEST_URI'] ?? '/', '?') ?: '/';
+		$is_active = !empty($item['link']) && parse_url($item['link'], PHP_URL_PATH) === $current_path;
+
 		if (!empty($item['subitems'])) {
 			return implode(PHP_EOL, [
 				'<li class="'. ($is_dropdown_item ? 'dropdown-item' : 'navbar-item') .' dropdown'. (!empty($item['hidden-xs']) ? ' hidden-xs' : '') .'"'. (!empty($item['id']) ? ' data-id="'. f::escape_attr($item['id']) .'"' : '') .'>',
@@ -71,7 +74,7 @@
 		}
 
 		return implode(PHP_EOL, [
-			'<li class="'. ($is_dropdown_item ? 'dropdown-item' : 'navbar-item') . (!empty($item['hidden-xs']) ? ' hidden-xs' : '') .'"'. (!empty($item['id']) ? ' data-id="'. f::escape_attr($item['id']) .'"' : '') .'>',
+			'<li class="'. ($is_dropdown_item ? 'dropdown-item' : 'navbar-item') . (!empty($item['hidden-xs']) ? ' hidden-xs' : '') . ($is_active ? ' active' : '') .'"'. (!empty($item['id']) ? ' data-id="'. f::escape_attr($item['id']) .'"' : '') .'>',
 			'	<a class="nav-link" href="'. f::escape_attr($item['link']) .'">',
 			'		'. $item['name'],
 			!empty($item['badge']) ? '		<div class="badge">'. $item['badge'] .'</div>' : '',
@@ -102,7 +105,7 @@
 		<div id="offcanvas" class="offcanvas">
 			<div class="offcanvas-header">
 				<div class="offcanvas-title"><?= settings::get('site_name') ?></div>
-				<button type="button" class="btn btn-default" data-toggle="dismiss"><?= f::draw_fonticon('icon-times') ?></button>
+				<button type="button" class="btn btn-default" data-toggle="offcanvas"><?= f::draw_fonticon('icon-times') ?></button>
 			</div>
 
 			<div class="offcanvas-body">
@@ -119,8 +122,19 @@
 					<?php foreach ($right as $item) echo $draw_menu_item($item); ?>
 				</ul>
 				<?php } ?>
+
+				<ul class="navbar-nav">
+					<li class="navbar-item theme-toggle">
+						<?= f::form_toggle('theme', ['light' => f::draw_fonticon('icon-sun'), 'dark' => f::draw_fonticon('icon-moon')], (!empty($_COOKIE['theme']) && in_array($_COOKIE['theme'], ['light', 'dark'])) ? $_COOKIE['theme'] : 'light') ?>
+					</li>
+				</ul>
 			</div>
 		</div>
 	</div>
 
 </header>
+
+<script>
+	$('label:has(input[name="theme"][value="light"])').attr('title', '<?= f::escape_js(t('title_light_mode', 'Light Mode')) ?>');
+	$('label:has(input[name="theme"][value="dark"])').attr('title', '<?= f::escape_js(t('title_dark_mode', 'Dark Mode')) ?>');
+</script>

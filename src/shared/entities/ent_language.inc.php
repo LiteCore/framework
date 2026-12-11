@@ -154,11 +154,11 @@
 					}
 				}
 
-			} else {
+			} elseif (empty($this->previous['code'])) {
 
 				$language_code = database::identifier($this->data['code']);
 
-				// Add new language to entity collections
+				// Seed an empty translation key for a newly created language
 
 				$collections = include 'app://shared/collections.inc.php';
 
@@ -170,7 +170,8 @@
 					foreach ($collection['translatable'] as $column) {
 						database::query(
 							"update `$table`
-							set `{$column}` = json_set(ifnull(`{$column}`, '{}'), '$.". database::input($language_code) ."', '')"
+							set `{$column}` = json_set(ifnull(`{$column}`, '{}'), '$.". database::input($language_code) ."', '')
+							where not json_contains_path(coalesce(`{$column}`, '{}'), 'one', '$.". database::input($language_code) ."')"
 						);
 					}
 				}

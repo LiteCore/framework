@@ -69,7 +69,7 @@ meter {
 }
 </style>
 
-<section id="widget-system" class="card card-default">
+<article id="widget-system" class="card card-default">
 	<div class="card-body">
 		<div class="grid">
 			<div class="col-md-3">
@@ -101,4 +101,4 @@ meter {
 			</div>
 		</div>
 	</div>
-</section>
+</article>

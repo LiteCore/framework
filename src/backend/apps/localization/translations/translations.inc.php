@@ -11,17 +11,18 @@
 		$_GET['page'] = 1;
 	}
 
+	$all_languages = array_column(language::$languages, 'code');
+
 	if (empty($_GET['languages'])) {
-		$all_languages = array_column(language::$languages, 'code');
 		$defined_languages = [settings::get('site_language_code'), language::$selected['code'], settings::get('default_language_code')];
 		$_GET['languages'] = array_slice(array_unique(array_merge($defined_languages, $all_languages)), 0, 2);
 	}
 
 	// Validate requested language codes before they are used in SQL identifier contexts.
 	foreach ($_GET['languages'] as $i => $language_code) {
-		!in_array($language_code, array_keys($all_languages)) {
+		if (!in_array($language_code, $all_languages, true)) {
 			unset($_GET['languages'][$i]);
-			}
+		}
 	}
 
 	$collections = include 'app://backend/apps/localization/translations/collections.inc.php';
@@ -201,12 +202,12 @@
 }
 </style>
 
-<div class="card">
-	<div class="card-header">
+<article class="card">
+	<header class="card-header">
 		<div class="card-title">
 			<?= $app_icon ?> <?= t('title_translations', 'Translations') ?>
 		</div>
-	</div>
+	</header>
 
 	<?= f::form_begin('filter_form', 'get') ?>
 		<div class="card-filter">
@@ -307,11 +308,11 @@
 	<?= f::form_end() ?>
 
 	<?php if ($num_pages > 1) { ?>
-	<div class="card-footer">
+	<footer class="card-footer">
 		<?= f::draw_pagination($num_pages) ?>
-	</div>
+	</footer>
 	<?php } ?>
-</div>
+</article>
 
 <div id="translator-tool" style="display: none;">
 	<h2><?= t('title_translator_tool', 'Translator Tool') ?></h2>

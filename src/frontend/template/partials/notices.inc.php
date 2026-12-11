@@ -1,4 +1,4 @@
-<div id="notices">
+<div id="notices" class="notices">
 <?php
 	foreach (array_keys($notices) as $type) {
 		foreach ($notices[$type] as $notice) {
@@ -15,9 +15,9 @@
 
 				case 'warnings':
 					echo implode(PHP_EOL, [
-						'<div class="notice notice-warning">'
-						'	'. f::draw_fonticon('icon-exclamation-triangle') . ' ' . $notice
-						'	<a href="#" class="close" data-dismiss="notice">&times;</a>'
+						'<div class="notice notice-warning">',
+						'	'. f::draw_fonticon('icon-exclamation-triangle') . ' ' . $notice,
+						'	<a href="#" class="close" data-dismiss="notice">&times;</a>',
 						'	</div>',
 					]);
 					break;

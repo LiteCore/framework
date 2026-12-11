@@ -69,44 +69,6 @@
 	// MCP (Model Context Protocol) tools available to administrators
 	function admin_get_mcp_tools(): array {
 
-		$cache_token = cache::token('backend_mcp_tools', ['administrator', 'language']);
-		if (!$toolsets = cache::get($cache_token)) {
-
-			$toolsets = [];
-
-			if (is_dir('app://backend/apps/mcp/')) {
-				foreach (scandir('app://backend/apps/mcp/') as $folder_name) {
-
-					if (preg_match('#\.disabled/$#', $folder_name)) continue;
-
-					$id = basename($folder_name);
-					$directory = 'app://backend/apps/mcp/'. $folder_name .'/';
-
-					if (in_array($directory, ['.', '..']) || !is_dir($directory)) continue;
-					if (!$config = require $directory . 'config.inc.php') continue;
-
-					$toolsets[$id] = array_merge(['id' => $id, 'directory' => $directory], $config);
-				}
-
-				uasort($toolsets, function($a, $b) use ($toolsets) {
-					if (!isset($a['priority'])) $a['priority'] = 0;
-					if (!isset($b['priority'])) $b['priority'] = 0;
-					if ($a['priority'] == $b['priority']) {
-						return ($a['name'] < $b['name']) ? -1 : 1;
-					}
-					return ($a['priority'] < $b['priority']) ? -1 : 1;
-				});
-			}
-
-			cache::set($cache_token, $toolsets);
-		}
-
-		return $toolsets;
-	}
-
-
-	function admin_get_mcp_tools(): array {
-
 		$tools_cache_token = cache::token('backend_mcp_tools', ['administrator', 'language']);
 		if (!$toolsets = cache::get($tools_cache_token)) {
 

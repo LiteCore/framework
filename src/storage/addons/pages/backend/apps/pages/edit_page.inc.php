@@ -72,72 +72,72 @@
 <div class="card">
 	<div class="card-header">
 		<div class="card-title">
-			<?php echo $app_icon; ?> <?php echo !empty($page->data['id']) ? t('title_edit_page', 'Edit Page') : t('title_create_new_page', 'Create New Page'); ?>
+			<?= $app_icon ?> <?= !empty($page->data['id']) ? t('title_edit_page', 'Edit Page') : t('title_create_new_page', 'Create New Page') ?>
 		</div>
 	</div>
 
 	<div class="card-body">
-		<?php echo f::form_begin('pages_form', 'post', false, false, ['style' => 'max-width: 640px;']); ?>
+		<?= f::form_begin('pages_form', 'post', false, false, ['style' => 'max-width: 640px;']) ?>
 
 			<div class="grid">
 				<div class="form-group col-md-6">
-					<label><?php echo t('title_status', 'Status'); ?></label>
-					<?php echo f::form_toggle('status', 'e/d', (isset($_POST['status'])) ? $_POST['status'] : '1'); ?>
+					<label><?= t('title_status', 'Status') ?></label>
+					<?= f::form_toggle('status', 'e/d', (isset($_POST['status'])) ? $_POST['status'] : '1') ?>
 				</div>
 				<div class="form-group col-md-6">
-					<label><?php echo t('title_priority', 'Priority'); ?></label>
-					<?php echo f::form_input_number('priority', true); ?>
+					<label><?= t('title_priority', 'Priority') ?></label>
+					<?= f::form_input_number('priority', true) ?>
 				</div>
 			</div>
 
 			<div class="grid">
 				<div class="form-group col-md-6">
-					<label><?php echo t('title_parent', 'Parent'); ?></label>
-					<?php echo f::form_select_page('parent_id', true); ?>
+					<label><?= t('title_parent', 'Parent') ?></label>
+					<?= f::form_select_page('parent_id', true) ?>
 				</div>
 			</div>
 
 			<?php if (count(language::$languages) > 1) { ?>
 			<nav class="tabs">
 				<?php foreach (language::$languages as $language) { ?>
-				<a class="tab-item<?php echo ($language['code'] == language::$selected['code']) ? ' active' : ''; ?>" data-toggle="tab" href="#<?php echo $language['code']; ?>"><?php echo $language['name']; ?></a>
+				<a class="tab-item<?= ($language['code'] == language::$selected['code']) ? ' active' : '' ?>" data-toggle="tab" href="#<?= $language['code'] ?>"><?= $language['name'] ?></a>
 				<?php } ?>
 			</nav>
 			<?php } ?>
 
 			<div class="tab-content">
 				<?php foreach (array_keys(language::$languages) as $language_code) { ?>
-				<div id="<?php echo $language_code; ?>" class="tab-pane fade in<?php echo ($language_code == language::$selected['code']) ? ' active' : ''; ?>">
+				<div id="<?= $language_code ?>" class="tab-pane fade in<?= ($language_code == language::$selected['code']) ? ' active' : '' ?>">
 					<div class="form-group">
-						<label><?php echo t('title_title', 'Title'); ?></label>
-						<?php echo f::form_regional_text('title['. $language_code .']', $language_code, true, ''); ?>
+						<label><?= t('title_title', 'Title') ?></label>
+						<?= f::form_regional_text('title['. $language_code .']', $language_code, true, '') ?>
 					</div>
 
 					<div class="form-group">
-						<label><?php echo t('title_content', 'Content'); ?></label>
-						<?php echo f::form_regional_wysiwyg('content['. $language_code .']', $language_code, true, 'style="height: 400px;"'); ?>
+						<label><?= t('title_content', 'Content') ?></label>
+						<?= f::form_regional_wysiwyg('content['. $language_code .']', $language_code, true, 'style="height: 400px;"') ?>
 					</div>
 
 					<div class="form-group">
-						<label><?php echo t('title_head_title', 'Head Title'); ?></label>
-						<?php echo f::form_regional_text('head_title['. $language_code .']', $language_code, true); ?>
+						<label><?= t('title_head_title', 'Head Title') ?></label>
+						<?= f::form_regional_text('head_title['. $language_code .']', $language_code, true) ?>
 					</div>
 
 					<div class="form-group">
-						<label><?php echo t('title_meta_description', 'Meta Description'); ?></label>
-						<?php echo f::form_regional_text('meta_description['. $language_code .']', $language_code, true); ?>
+						<label><?= t('title_meta_description', 'Meta Description') ?></label>
+						<?= f::form_regional_text('meta_description['. $language_code .']', $language_code, true) ?>
 					</div>
 				</div>
 				<?php } ?>
 			</div>
 
 			<div class="card-action">
-				<?php echo f::form_button('save', t('title_save', 'Save'), 'submit', ['class' => 'btn btn-success'], 'save'); ?>
-				<?php echo !empty($page->data['id']) ? f::form_button('delete', t('title_delete', 'Delete'), 'submit', ['formnovalidate' => '', 'class' => 'btn btn-danger', 'onclick' => 'if (!confirm(&quot;' . t('text_are_you_sure', 'Are you sure?') . '&quot;)) return false;'], 'delete') : false; ?>
-				<?php echo f::form_button('cancel', t('title_cancel', 'Cancel'), 'button', ['onclick' => 'history.go(-1);'], 'cancel'); ?>
+				<?= f::form_button('save', t('title_save', 'Save'), 'submit', ['class' => 'btn btn-success'], 'save') ?>
+				<?= !empty($page->data['id']) ? f::form_button('delete', t('title_delete', 'Delete'), 'submit', ['formnovalidate' => '', 'class' => 'btn btn-danger', 'onclick' => 'if (!confirm(&quot;' . t('text_are_you_sure', 'Are you sure?') . '&quot;)) return false;'], 'delete') : false ?>
+				<?= f::form_button('cancel', t('title_cancel', 'Cancel'), 'button', ['onclick' => 'history.go(-1);'], 'cancel') ?>
 			</div>
 
-		<?php echo f::form_end(); ?>
+		<?= f::form_end() ?>
 	</div>
 </div>
 

@@ -56,11 +56,11 @@ code::before {
 
 		<div class="col-6">
 
-			<div class="card">
+			<article class="card">
 
-				<div class="card-header">
+				<header class="card-header">
 					<div class="card-title">The LiteCore website framework contains:</div>
-				</div>
+				</header>
 
 				<div class="card-body">
 					<ul class="list list-unstyled">
@@ -76,7 +76,7 @@ code::before {
 					</ul>
 				</div>
 
-			</div>
+			</article>
 		</div>
 	</section>
 </main>

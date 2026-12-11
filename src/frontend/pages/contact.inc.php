@@ -88,7 +88,7 @@
 	<div class="grid">
 
 		<div class="col-md-8">
-			<section id="box-contact-us" class="card">
+			<article id="box-contact-us" class="card">
 				<div class="card-body">
 					{{notices}}
 
@@ -134,18 +134,18 @@
 
 					<?= f::form_end() ?>
 				</div>
-			</section>
+			</article>
 		</div>
 
 		<div class="col-md-4">
 			<article class="card">
 
-				<div class="card-header">
+				<header class="card-header">
 					<h2 class="card-title"><?= t('title_contact_details', 'Contact Details') ?></h2>
-				</div>
+				</header>
 
 				<div class="card-body">
-					<p class="address"><?= nl2br(settings::get('site_postal_address', '')) ?></p>
+					<p class="address"><?= f::draw_fonticon('icon-location') ?> <?= nl2br(settings::get('site_postal_address', '')) ?></p>
 
 					<?php if (settings::get('site_phone')) { ?>
 					<p class="phone"><?= f::draw_fonticon('icon-phone') ?> <a href="tel:<?= settings::get('site_phone') ?>"><?= settings::get('site_phone') ?></a></p>
