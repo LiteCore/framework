@@ -46,15 +46,18 @@ waitFor('jQuery', ($) => {
 
 waitFor('jQuery', ($) => {
 
-	// Keep session alive
-	let timer_keep_alive = setInterval(function(){
-		$.get({
-			url: window._env.platform.path + 'ajax/keep_alive',
-			cache: false
-		});
-	}, 60e3)
+	// Keep-alive
+	if (typeof _env !== 'undefined' && _env?.platform?.path) {
+		setInterval(function() {
+			$.get({
+				url: _env.platform.path + 'ajax/keep_alive',
+				cache: false
+			});
+		}, 60e3);
+	}
 
 });
+
 
 waitFor('jQuery', ($) => {
 

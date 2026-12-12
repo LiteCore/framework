@@ -1,4 +1,5 @@
 @use "../../../assets/litecore/scss/framework/media" as *;
+@use 'app/loader';
 
 /* The small tinted square that anchors a list row */
 @mixin icon-tile {
@@ -19,6 +20,24 @@ body {
 }
 
 /* Layout */
+
+#page {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+	background: var(--page-background);
+	box-shadow: 0 0 15px 0 rgba(0, 0, 0, 0.1);
+
+	> header {
+		flex-grow: 0;
+	}
+	> main {
+		flex-grow: 1;
+	}
+	> footer {
+		flex-grow: 0;
+	}
+}
 
 .container {
 	max-width: var(--content-width);
@@ -273,15 +292,56 @@ main h1 {
 /* Important Notice */
 
 #important-notice {
-	padding: .6em var(--gutter-x);
 	background: var(--important-notice-background);
 	color: var(--important-notice-text-color);
-	font-size: .9em;
-	text-align: center;
+	border-bottom: var(--important-notice-border-size) solid var(--important-notice-border-color);
+
+	.container {
+		display: flex;
+		align-items: center;
+		padding-block: .85em;
+	}
+
+	.notice {
+		display: flex;
+		align-items: center;
+		gap: .75em;
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.icon {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: 0 0 auto;
+		width: 1.8em;
+		height: 1.8em;
+		border-radius: 6px;
+		background: var(--important-notice-icon-background);
+		color: var(--important-notice-icon-color);
+		font-size: 1.1em;
+	}
+
+	.text {
+		flex: 1 1 auto;
+		min-width: 0;
+		font-size: .95em;
+		font-weight: 500;
+		line-height: 1.5;
+	}
 
 	a {
-		color: inherit;
+		color: var(--important-notice-link-color);
 		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: .15em;
+		opacity: .85;
+
+		&:hover {
+			opacity: 1;
+			text-decoration-thickness: 2px;
+		}
 	}
 }
 
@@ -400,18 +460,6 @@ main h1 {
 	a {
 		color: inherit;
 	}
-}
-
-/* Loader */
-
-.loader {
-	display: inline-block;
-	background: url('../images/loader.svg'); // IE 11 (Requires the property preserveAspectRatio="none slice")
-	background-size: cover;
-	animation-name: spin;
-	animation-duration: 2000ms;
-	animation-iteration-count: infinite;
-	animation-timing-function: linear;
 }
 
 /* Site-specific rules carried over from the LiteCart website template */

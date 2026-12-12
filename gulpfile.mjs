@@ -118,7 +118,7 @@ gulp.task('scss-backend', function() {
 // Build and uglify JS files
 gulp.task('js-backend', function() {
 	return gulp
-		.src('src/backend/template/js/components/*.js')
+		.src('src/backend/template/js/app/*.js')
 		.pipe(concat('app.js', {'newLine': '\r\n\r\n'}))
 		.pipe(header(banner, { pkg: packageData }))
 		.pipe(tabify()) // Use tab indentation
@@ -162,7 +162,7 @@ gulp.task('scss-frontend', function() {
 });
 
 gulp.task('js-frontend', function() {
-	return gulp.src('src/frontend/template/js/components/*.js', { allowEmpty: true })
+	return gulp.src('src/frontend/template/js/app/*.js', { allowEmpty: true })
 		.pipe(sourcemaps.init())
 		.pipe(concat('app.js', {'newLine': '\r\n\r\n'}))
 		.pipe(header(banner, { pkg: packageData }))
@@ -239,9 +239,9 @@ gulp.task('watch', function() {
 	gulp.watch('src/assets/trumbowyg/trumbowyg.js', gulp.series('js-trumbowyg'))
 	gulp.watch('src/assets/trumbowyg/**/*.scss', gulp.series('scss-trumbowyg'))
 	gulp.watch('src/backend/template/scss/**/*.scss', gulp.series('scss-backend'))
-	gulp.watch('src/backend/template/js/components/*.js', gulp.series('js-backend'))
+	gulp.watch('src/backend/template/js/app/*.js', gulp.series('js-backend'))
 	gulp.watch('src/frontend/template/scss/**/*.scss', gulp.series('scss-frontend'))
-	gulp.watch('src/frontend/template/js/components/*.js', gulp.series('js-frontend'))
+	gulp.watch('src/frontend/template/js/app/*.js', gulp.series('js-frontend'))
 });
 
 const buildSeries = [

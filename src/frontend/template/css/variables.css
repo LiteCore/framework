@@ -32,11 +32,16 @@
 	/* App */
 	--site-background: #f3f4f8;
 	--content-width: 1080px;
+	--page-background: transparent;
+	--sidebar-width: 300px;
 	/* Important Notice */
-	--important-notice-background: #20242c;
-	--important-notice-text-color: #fff;
-	--important-notice-border-color: transparent;
-	--important-notice-border-size: 0px;
+	--important-notice-background: #e7f0f7;
+	--important-notice-text-color: #20242c;
+	--important-notice-link-color: #3b6db4;
+	--important-notice-icon-background: #3b6db4;
+	--important-notice-icon-color: #fff;
+	--important-notice-border-color: rgba(59, 109, 180, .16);
+	--important-notice-border-size: 1px;
 	/* Framework */
 	--gutter-x: 15px; /* See additional for media queries */
 	--gutter-y: 15px; /* See additional for media queries */
@@ -256,6 +261,7 @@
 	--speech-bubble-border-color: #e4e7ee;
 	/* Tabs */
 	--tab-bar-background: #eef1f6;
+	--tab-content-background: #fff;
 	--tab-item-background: transparent;
 	--tab-item-background--hover: rgba(255, 255, 255, .6);
 	--tab-item-background--active: #fff;
@@ -316,6 +322,10 @@ html.dark-mode {
 	--icon-tile-text-color--active: #fff;
 	--important-notice-background: #0f1216;
 	--important-notice-text-color: #eef1f5;
+	--important-notice-link-color: #eef1f5;
+	--important-notice-icon-background: rgba(238, 241, 245, .15);
+	--important-notice-icon-color: #eef1f5;
+	--important-notice-border-color: rgba(255, 255, 255, .08);
 	--badge-background: #1f2b3d;
 	--badge-text-color: #7fa8e0;
 	--breadcrumbs-background: transparent;

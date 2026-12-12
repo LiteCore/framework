@@ -1,9 +1,36 @@
+.loader {
+	display: inline-block;
+	background: url("../../images/loader.svg");
+	background-size: cover;
+	animation-name: spin;
+	animation-duration: 2000ms;
+	animation-iteration-count: infinite;
+	animation-timing-function: linear;
+}
+
 /* The small tinted square that anchors a list row */
 body {
 	background: var(--site-background);
 }
 
 /* Layout */
+#page {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+	background: var(--page-background);
+	box-shadow: 0 0 15px 0 rgba(0, 0, 0, 0.1);
+}
+#page > header {
+	flex-grow: 0;
+}
+#page > main {
+	flex-grow: 1;
+}
+#page > footer {
+	flex-grow: 0;
+}
+
 .container {
 	max-width: var(--content-width);
 	padding-inline: var(--gutter-x);
@@ -237,15 +264,51 @@ main h1 {
 
 /* Important Notice */
 #important-notice {
-	padding: 0.6em var(--gutter-x);
 	background: var(--important-notice-background);
 	color: var(--important-notice-text-color);
-	font-size: 0.9em;
-	text-align: center;
+	border-bottom: var(--important-notice-border-size) solid var(--important-notice-border-color);
+}
+#important-notice .container {
+	display: flex;
+	align-items: center;
+	padding-block: 0.85em;
+}
+#important-notice .notice {
+	display: flex;
+	align-items: center;
+	gap: 0.75em;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+#important-notice .icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 1.8em;
+	height: 1.8em;
+	border-radius: 6px;
+	background: var(--important-notice-icon-background);
+	color: var(--important-notice-icon-color);
+	font-size: 1.1em;
+}
+#important-notice .text {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-size: 0.95em;
+	font-weight: 500;
+	line-height: 1.5;
 }
 #important-notice a {
-	color: inherit;
+	color: var(--important-notice-link-color);
 	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.15em;
+	opacity: 0.85;
+}
+#important-notice a:hover {
+	opacity: 1;
+	text-decoration-thickness: 2px;
 }
 
 /* Cookie Notice */
@@ -358,17 +421,6 @@ main h1 {
 }
 #copyright a {
 	color: inherit;
-}
-
-/* Loader */
-.loader {
-	display: inline-block;
-	background: url("../images/loader.svg");
-	background-size: cover;
-	animation-name: spin;
-	animation-duration: 2000ms;
-	animation-iteration-count: infinite;
-	animation-timing-function: linear;
 }
 
 /* Site-specific rules carried over from the LiteCart website template */

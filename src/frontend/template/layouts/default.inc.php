@@ -17,7 +17,12 @@
 	<header>
 		<?php if ($important_notice = settings::get('important_notice')) { ?>
 		<div id="important-notice">
-			<?= $important_notice ?>
+			<div class="container">
+				<div class="notice">
+					<?= f::draw_fonticon('icon-info') ?>
+					<div class="text"><?= $important_notice ?></div>
+				</div>
+			</div>
 		</div>
 		<?php } ?>
 
