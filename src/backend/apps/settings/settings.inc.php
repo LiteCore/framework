@@ -111,11 +111,11 @@
 				$setting['display_value'] = '****************';
 				break;
 
-				case (preg_match('#^order_status$#', $setting['function'])):
+			case (preg_match('#^order_status$#', $setting['function'])):
 				$setting['display_value'] = $setting['value'] ? reference::order_status($setting['value'])->name : '';
 				break;
 
-				case (preg_match('#^page$#', $setting['function'])):
+			case (preg_match('#^page$#', $setting['function'])):
 				$setting['display_value'] = $setting['value'] ? reference::page($setting['value'])->title : '';
 				break;
 
@@ -124,11 +124,26 @@
 				$setting['display_value'] = isset($setting['value'][language::$selected['code']]) ? $setting['value'][language::$selected['code']] : '';
 				break;
 
-				case (preg_match('#^toggle$#', $setting['function'])):
-				if (in_array($setting['value'], ['1', 'active', 'enabled', 'on', 'true', 'yes'])) {
-					$setting['display_value'] = t('title_true', 'True');
-				} else if (in_array(($setting['value']), ['', '0', 'inactive', 'disabled', 'off', 'false', 'no'])) {
-					$setting['display_value'] = t('title_false', 'False');
+			case (preg_match('#^toggle$#', $setting['function'])):
+				if (preg_match('/"([^"]*)"/', $setting['function'], $matches)) {
+					$type = $matches[1];
+				}
+
+				if (in_array(($setting['value']), ['1', 'active', 'enabled', 'on', 'true', 'yes'])) {
+					if (isset($type)) {
+						$setting['value'] = functions::form_toggle(name:'settings', type:$type, title_only:true);
+					}
+					else {
+						$setting['value'] = language::translate('title_true', 'True');
+					}
+				}
+				elseif (in_array(($setting['value']), ['', '0', 'inactive', 'disabled', 'off', 'false', 'no'])) {
+					if (isset($type)) {
+						$setting['value'] = functions::form_toggle(name:'settings', type:$type, title_only:true);
+					}
+					else {
+						$setting['value'] = language::translate('title_false', 'False');
+					}
 				}
 				break;
 
