@@ -1027,7 +1027,7 @@
 		return f::draw_element('textarea', ['class' => 'form-input', 'name' => $name, ...$attributes], f::escape_html($input));
 	}
 
-	function form_toggle(string $name, string|array $options='t/f', bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_toggle(string $name, string|array $options='t/f', bool|array|string $input=true, array|string $attributes=[], string $title_only=''): string {
 
 		if (str_contains($input, '/')) {
 			trigger_error('Passing type as 3rd parameter in form_toggle() is deprecated. Use instead form_toggle($name, $type, $input, $attributes)', E_USER_DEPRECATED);
@@ -1055,36 +1055,47 @@
 						'0' => t('title_disabled', 'Disabled'),
 				],
 
+				's/h' => [
+						'1' => t('title_enabled', 'Show'),
+						'0' => t('title_disabled', 'Hide'),
+				],
+
 				'y/n' => [
 						'1' => t('title_yes', 'Yes'),
 						'0' => t('title_no', 'No'),
 				],
 
 				'o/o' => [
-						'1' => t('title_on', 'On'),
-						'0' => t('title_off', 'Off'),
-					],
+					'1' => t('title_on', 'On'),
+					'0' => t('title_off', 'Off'),
+				],
 
 				't/f' => [
-						'1' => t('title_true', 'True'),
-						'0' => t('title_false', 'False'),
-					],
+					'1' => t('title_true', 'True'),
+					'0' => t('title_false', 'False'),
+				],
+				default => null,
 			};
 
-			if (!$options) {
+			if ($options === null) {
 				trigger_error('Invalid toggle type ('. $options .')', E_USER_WARNING);
 					$options = [
 						'1' => t('title_true', 'True'),
 						'0' => t('title_false', 'False'),
 					];
 			}
+
+			if ($title_only === 'on') {
+				return $options[1];
+			}
+			elseif ($title_only === 'off') {
+				return $options[0];
+			}
 		}
 
 		$attributes = is_array($attributes) ? $attributes : form_attributes($attributes);
 
 		$content = '';
-
-		$is_numerical_index = (is_array($options) && array_is_list($options)) ? true : false;
 
 		foreach ($options as $key => $option) {
 
