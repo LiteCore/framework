@@ -152,10 +152,25 @@
 				break;
 
 				case (preg_match('#^toggle\b#', $setting['function'])):
-				if (in_array($setting['value'], ['1', 'active', 'enabled', 'on', 'true', 'yes'])) {
-					$setting['display_value'] = t('title_true', 'True');
-				} else if (in_array(($setting['value']), ['', '0', 'inactive', 'disabled', 'off', 'false', 'no'])) {
-					$setting['display_value'] = t('title_false', 'False');
+				if (preg_match('/"([^"]*)"/', $setting['function'], $matches)) {
+					$type = $matches[1];
+				}
+
+				if (in_array(($setting['value']), ['1', 'active', 'enabled', 'on', 'true', 'yes'])) {
+					if (isset($type)) {
+						$setting['value'] = functions::form_toggle(name:'settings', type:$type, title_only:true);
+					}
+					else {
+						$setting['value'] = language::translate('title_true', 'True');
+					}
+				}
+				elseif (in_array(($setting['value']), ['', '0', 'inactive', 'disabled', 'off', 'false', 'no'])) {
+					if (isset($type)) {
+						$setting['value'] = functions::form_toggle(name:'settings', type:$type, title_only:true);
+					}
+					else {
+						$setting['value'] = language::translate('title_false', 'False');
+					}
 				}
 				break;
 
