@@ -42,6 +42,16 @@
 
 			if ($page) {
 				$this->data = array_replace($this->data, array_intersect_key($page, $this->data));
+
+				foreach ([
+					'title',
+					'content',
+					'head_title',
+					'meta_description',
+				] as $column) {
+					$this->data[$column] = json_decode($this->data[$column], true) ?: [];
+					$this->data[$column] += array_fill_keys(array_keys(language::$languages), '');
+				}
 			} else {
 				throw new Exception('Could not find page (ID: '. (int)$page_id .') in database.');
 			}
@@ -73,10 +83,10 @@
 				"update ". DB_PREFIX ."pages
 				set status = ". (int)$this->data['status'] .",
 					parent_id = ". (int)$this->data['parent_id'] .",
-					title = '". database::input($this->data['title'][$language_code]) ."',
-					content = '". database::input($this->data['content'][$language_code], true) ."',
-					head_title = '". database::input($this->data['head_title'][$language_code]) ."',
-					meta_description = '". database::input($this->data['meta_description'][$language_code]) ."'
+					title = '". database::input(f::format_json($this->data['title'])) ."',
+					content = '". database::input(f::format_json($this->data['content']), true) ."',
+					head_title = '". database::input(f::format_json($this->data['head_title'])) ."',
+					meta_description = '". database::input(f::format_json($this->data['meta_description'])) ."',
 					priority = ". (int)$this->data['priority'] .",
 					updated_at = '". ($this->data['updated_at'] = date('Y-m-d H:i:s')) ."'
 				where id = ". (int)$this->data['id'] ."

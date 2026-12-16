@@ -42,11 +42,25 @@
 		}
 
 		// Create textbox and add text
-		if (($textbox = imagettfbbox($config['font_size'], 0, $config['font'], $code)) === false) return false;
+		if (is_file($config['font'])) {
 
-		$x = round(($config['width'] - $textbox[4]) / 2);
-		$y = round(($config['height'] - $textbox[5]) / 2);
-		imagettftext($image, $config['font_size'], 0, $x, $y, $text_color, $config['font'], $code) or die('Error in imagettftext function');
+			if (($textbox = imagettfbbox($config['font_size'], 0, $config['font'], $code)) === false) return false;
+
+			$x = round(($config['width'] - $textbox[4]) / 2);
+			$y = round(($config['height'] - $textbox[5]) / 2);
+
+			if (!imagettftext($image, $config['font_size'], 0, $x, $y, $text_color, $config['font'], $code)) return false;
+
+		} else {
+
+			// No TrueType font available, fall back to the built-in GD fonts
+			$font = 5;
+
+			$x = round(($config['width'] - imagefontwidth($font) * strlen($code)) / 2);
+			$y = round(($config['height'] - imagefontheight($font)) / 2);
+
+			imagestring($image, $font, $x, $y, $code, $text_color);
+		}
 
 		// Generate base64-encoded image data
 		ob_start();
@@ -78,7 +92,7 @@
 		return implode(PHP_EOL, [
 			'<div class="input-group" style="width: '. ((int)$config['width'] * 2) .'px;">',
 			'  <input type="hidden" name="lc-captcha-id" value="'. f::escape_attr($id) .'">',
-			'  <img src="data:image/gif;base64,'. $base64_image .'" alt="" style="width: '. $config['width'] .'px; height: '. $config['height'] .'px; border-radius: var(--border-radius) var(--border-radius) 0 0;">',
+			'  <img src="data:image/jpeg;base64,'. $base64_image .'" alt="" style="width: '. $config['width'] .'px; height: '. $config['height'] .'px; border-radius: var(--border-radius) var(--border-radius) 0 0;">',
 			'  ' . form_input_text('lc-captcha-response', '', ['required' => true, 'maxlength' => (int)$config['length'], 'autocomplete' => 'off', 'style' => 'font-size: ' . round($config['font_size']).'px; padding: 0; text-align: center;', ...$attributes]),
 			'</div>',
 		]);

@@ -20,9 +20,12 @@
 			// Rate limit checking
 			if (database::query(
 				"select count(*) as num_attempts from ". DB_PREFIX ."rate_limiting
-				where action = 'login_failed'
-				and ip_address = '". database::input($_SERVER['REMOTE_ADDR']) ."'
-				and created_at >= '". date('Y-m-d H:i:s', strtotime('-5 minutes')) ."';"
+				where action = 'admin_login_failed'
+				and (
+					ip_address = '". database::input($_SERVER['REMOTE_ADDR']) ."'
+					". (!empty($_POST['username']) ? "or (scope_type = 'login' and scope_key = '". database::input(strtolower($_POST['username'])) ."')" : '') ."
+				)
+				and created_at >= '". date('Y-m-d H:i:s', strtotime('-5 minutes')) ."'"
 			)->fetch('num_attempts') > 3) {
 				throw new Exception(t('error_too_many_attempts', 'Too many failed attempts. Please try again later.'));
 			}
@@ -45,33 +48,50 @@
 				$administrator['known_fingerprints'] = f::string_split($administrator['known_fingerprints']);
 			});
 
+			// The same message is used for every failed sign in so that account existence is not revealed
+			$generic_login_error = t('error_wrong_username_password_combination', 'Wrong combination of username and password or the account does not exist.');
+
+			// Every failed sign in is recorded, so a client cannot tell an existing account from a missing one
+			$record_login_failure = function() use ($generic_login_error) {
+
+				database::insert('rate_limiting', [
+					'action' => 'admin_login_failed',
+					'ip_address' => $_SERVER['REMOTE_ADDR'],
+					'hostname' => reverse_dns($_SERVER['REMOTE_ADDR']),
+					'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '',
+					'scope_type' => 'login',
+					'scope_key' => strtolower($_POST['username']),
+					'created_at' => date('Y-m-d H:i:s'),
+				]);
+
+				throw new Exception($generic_login_error);
+			};
+
 			if (!$administrator) {
-				throw new Exception(t('error_administrator_not_found', 'The administrator could not be found in our database'));
+				$record_login_failure();
 			}
 
 			if (empty($administrator['status'])) {
-				throw new Exception(t('error_administrator_account_disabled', 'The administrator account is disabled'));
+				$record_login_failure();
 			}
 
 			if (!empty($administrator['valid_from']) && date('Y-m-d H:i:s') < $administrator['valid_from']) {
-				throw new Exception(strtr(t('error_account_is_blocked', 'The account is blocked until {datetime}'), [
-					'{datetime}' => f::datetime_format('datetime', $administrator['valid_from'])
-				]));
+				$record_login_failure();
 			}
 
 			if (!empty($administrator['valid_to']) && date('Y-m-d H:i:s') > $administrator['valid_to']) {
-				throw new Exception(strtr(t('error_account_expired', 'The account expired {datetime}'), [
-					'{datetime}' => f::datetime_format('datetime', $administrator['valid_to'])
-				]));
+				$record_login_failure();
 			}
 
 			if (!password_verify($_POST['password'], $administrator['password_hash'])) {
 
 				database::insert('rate_limiting', [
-					'action' => 'login_failed',
+					'action' => 'admin_login_failed',
 					'ip_address' => $_SERVER['REMOTE_ADDR'],
-					'hostname' => gethostbyaddr($_SERVER['REMOTE_ADDR']),
-					'user_agent' => $_SERVER['HTTP_USER_AGENT'],
+					'hostname' => reverse_dns($_SERVER['REMOTE_ADDR']),
+					'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '',
+					'scope_type' => 'login',
+					'scope_key' => strtolower($_POST['username']),
 					'created_at' => date('Y-m-d H:i:s'),
 				]);
 
@@ -80,33 +100,39 @@
 					$window_start = date('Y-m-d H:i:s', strtotime('-5 minutes'));
 					$failed_count = (int)database::query(
 						"select count(*) as num_attempts from ". DB_PREFIX ."rate_limiting
-						where action = 'login_failed'
+						where action = 'admin_login_failed'
+						and (
+							ip_address = '". database::input($_SERVER['REMOTE_ADDR']) ."'
+							or (scope_type = 'login' and scope_key = '". database::input(strtolower($_POST['username'])) ."')
+						)
 						and created_at >= '". $window_start ."'"
 					)->fetch('num_attempts');
 
 					$notified = (int)database::query(
 						"select count(*) as num_sent from ". DB_PREFIX ."rate_limiting
-						where action = 'login_failed_notified'
+						where action = 'admin_login_failed_notified'
 						and created_at >= '". $window_start ."'"
 					)->fetch('num_sent');
 
 					if ($failed_count >= 3 && !$notified) {
 
 						database::insert('rate_limiting', [
-							'action' => 'login_failed_notified',
+							'action' => 'admin_login_failed_notified',
 							'ip_address' => $_SERVER['REMOTE_ADDR'],
-							'hostname' => gethostbyaddr($_SERVER['REMOTE_ADDR']),
-							'user_agent' => $_SERVER['HTTP_USER_AGENT'],
+							'hostname' => reverse_dns($_SERVER['REMOTE_ADDR']),
+							'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '',
+							'scope_type' => 'email',
+							'scope_key' => $administrator['email'],
 							'created_at' => date('Y-m-d H:i:s'),
 						]);
 
 						$aliases = [
-							'{store_name}' => settings::get('site_name'),
-							'{store_link}' => document::ilink(''),
 							'{username}' => $administrator['username'],
 							'{ip_address}' => $_SERVER['REMOTE_ADDR'],
-							'{hostname}' => gethostbyaddr($_SERVER['REMOTE_ADDR']),
+							'{hostname}' => reverse_dns($_SERVER['REMOTE_ADDR']),
 							'{user_agent}' => $_SERVER['HTTP_USER_AGENT'],
+							'{site_name}' => settings::get('site_name'),
+							'{site_link}' => document::ilink(''),
 						];
 
 						$subject = t('title_administrator_account_blocked', 'Administrator Account Blocked');
@@ -128,63 +154,7 @@
 					}
 				}
 
-				if (++$administrator['login_attempts'] < 3) {
-
-					database::query(
-						"update ". DB_PREFIX ."administrators
-						set login_attempts = login_attempts + 1
-						where id = ". (int)$administrator['id'] ."
-						limit 1;"
-					);
-
-					throw new Exception(t('error_wrong_username_password_combination', 'Wrong combination of username and password or the account does not exist.'));
-
-				} else {
-
-					database::query(
-						"update ". DB_PREFIX ."administrators
-						set login_attempts = 0,
-						valid_from = '". date('Y-m-d H:i:00', strtotime('+15 minutes')) ."'
-						where id = ". (int)$administrator['id'] ."
-						limit 1;"
-					);
-
-					if (!empty($administrator['email'])) {
-
-						$aliases = [
-							'{site_name}' => settings::get('site_name'),
-							'{site_link}' => document::ilink(''),
-							'{username}' => $administrator['username'],
-							'{expires}' => date('Y-m-d H:i:00', strtotime('+15 minutes')),
-							'{ip_address}' => $_SERVER['REMOTE_ADDR'],
-							'{hostname}' => gethostbyaddr($_SERVER['REMOTE_ADDR']),
-							'{user_agent}' => $_SERVER['HTTP_USER_AGENT'],
-						];
-
-						$subject = t('title_administrator_account_blocked', 'Administrator Account Blocked');
-						$message = strtr(t('administrator_account_blocked:email_body', implode("\r\n", [
-							'Your administrator account {username} has been blocked until {expires} because of too many invalid login attempts.',
-							'',
-							'Client: {ip_address} ({hostname})',
-							'{user_agent}',
-							'',
-							'{site_name}',
-							'{site_link}',
-						])), $aliases);
-
-						(new ent_email())
-							->add_recipient($administrator['email'], $administrator['username'])
-							->set_subject($subject)
-							->add_body($message)
-							->send();
-					}
-
-					throw new Exception(strtr(t('error_account_has_been_blocked', 'This account has been temporary blocked {n} minutes'), [
-						'{n}' => 15
-					]));
-				}
-
-				throw new Exception(t('error_wrong_username_password_combination', 'Wrong combination of username and password or the account does not exist.'));
+				throw new Exception($generic_login_error);
 			}
 
 			if (password_needs_rehash($administrator['password_hash'], PASSWORD_DEFAULT)) {
@@ -213,9 +183,8 @@
 				"update ". DB_PREFIX ."administrators
 				set known_fingerprints = '". database::input(implode(',', $administrator['known_fingerprints'])) ."',
 					last_ip_address = '". database::input($_SERVER['REMOTE_ADDR']) ."',
-					last_hostname = '". database::input(gethostbyaddr($_SERVER['REMOTE_ADDR'])) ."',
+					last_hostname = '". database::input(reverse_dns($_SERVER['REMOTE_ADDR'])) ."',
 					last_user_agent = '". database::input($_SERVER['HTTP_USER_AGENT']) ."',
-					login_attempts = 0,
 					total_logins = total_logins + 1,
 					last_login = '". date('Y-m-d H:i:s') ."'
 				where id = ". (int)$administrator['id'] ."
@@ -224,10 +193,15 @@
 
 			administrator::load($administrator['id']);
 
+			// Clear the administrator rate limit records on successful login
 			database::query(
 				"delete from ". DB_PREFIX ."rate_limiting
-				where action = 'login_failed'
-				and ip_address = '". database::input($_SERVER['REMOTE_ADDR']) ."'"
+				where action in ('admin_login_failed', 'admin_login_failed_notified')
+				and (
+					ip_address = '". database::input($_SERVER['REMOTE_ADDR']) ."'
+					". (!empty($_POST['username']) ? "or (scope_type = 'login' and scope_key = '". database::input(strtolower($_POST['username'])) ."')" : '') ."
+					". (!empty($administrator['email']) ? "or (scope_type = 'email' and scope_key = '". database::input($administrator['email']) ."')" : '') ."
+				);"
 			);
 
 			session::$data['security.administrator']['timestamp'] = time();

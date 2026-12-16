@@ -43,7 +43,7 @@
 					database::insert('rate_limiting', [
 						'action' => 'verification_failed',
 						'ip_address' => $_SERVER['REMOTE_ADDR'],
-						'hostname' => gethostbyaddr($_SERVER['REMOTE_ADDR']),
+						'hostname' => reverse_dns($_SERVER['REMOTE_ADDR']),
 						'user_agent' => $_SERVER['HTTP_USER_AGENT'],
 						'created_at' => date('Y-m-d H:i:s'),
 					]);
@@ -56,7 +56,7 @@
 					database::insert('rate_limiting', [
 						'action' => 'verification_failed',
 						'ip_address' => $_SERVER['REMOTE_ADDR'],
-						'hostname' => gethostbyaddr($_SERVER['REMOTE_ADDR']),
+						'hostname' => reverse_dns($_SERVER['REMOTE_ADDR']),
 						'user_agent' => $_SERVER['HTTP_USER_AGENT'],
 						'created_at' => date('Y-m-d H:i:s'),
 					]);
@@ -145,7 +145,7 @@
 			database::insert('rate_limiting', [
 				'action' => 'verification_sent',
 				'ip_address' => $_SERVER['REMOTE_ADDR'],
-				'hostname' => gethostbyaddr($_SERVER['REMOTE_ADDR']),
+				'hostname' => reverse_dns($_SERVER['REMOTE_ADDR']),
 				'user_agent' => $_SERVER['HTTP_USER_AGENT'],
 				'created_at' => date('Y-m-d H:i:s'),
 			]);

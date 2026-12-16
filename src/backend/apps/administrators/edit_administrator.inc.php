@@ -133,6 +133,15 @@
 
 			$administrator->save();
 
+			// Clear the rate limiting for the reset administrator
+			if (!empty($_POST['password']) && !empty($administrator->data['username'])) {
+				database::query(
+					"delete from ". DB_PREFIX ."rate_limiting
+					where action in ('admin_login_failed', 'admin_login_failed_notified')
+					and scope_type in ('login', 'username')
+					and scope_key = '". database::input(strtolower($administrator->data['username'])) ."'"
+				);
+			}
 			notices::add('success', t('success_changes_saved', 'Changes saved'));
 			redirect(document::ilink(__APP__.'/administrators'), 303);
 			exit;

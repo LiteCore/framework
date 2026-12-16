@@ -133,6 +133,22 @@
 						$this->_data[$key] = $value;
 					}
 
+					foreach ([
+						'title',
+						'content',
+						'head_title',
+						'meta_description',
+					] as $column) {
+						$translations = json_decode($this->_data[$column], true) ?: [];
+						$this->_data[$column] = '';
+						foreach ($this->_language_codes as $language_code) {
+							if (!empty($translations[$language_code])) {
+								$this->_data[$column] = $translations[$language_code];
+								break;
+							}
+						}
+					}
+
 					break;
 			}
 		}

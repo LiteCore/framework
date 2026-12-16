@@ -41,40 +41,25 @@
 					// Verify HMAC with actual password hash
 					$verified_id = f::token_verify_remember($_COOKIE['remember_me'], $administrator['password_hash']);
 					if ($verified_id === false) {
-
-						if (++$administrator['login_attempts'] < 3) {
-							database::query(
-								"update ". DB_PREFIX ."administrators
-								set login_attempts = login_attempts + 1
-								where id = ". (int)$administrator['id'] ."
-								limit 1;"
-							);
-						} else {
-							database::query(
-								"update ". DB_PREFIX ."administrators
-								set login_attempts = 0,
-								valid_from = '". date('Y-m-d H:i:00', strtotime('+15 minutes')) ."'
-								where id = ". (int)$administrator['id'] ."
-								limit 1;"
-							);
-						}
-
 						throw new Exception('Invalid token signature');
 					}
 
 					self::load($administrator['id']);
 
+					// Stamp the session as authenticated so an account change does not expire this fresh login
+					session::$data['security.administrator']['timestamp'] = time();
+
 					database::query(
 						"update ". DB_PREFIX ."administrators
 						set last_ip_address = '". database::input($_SERVER['REMOTE_ADDR']) ."',
-							last_hostname = '". database::input(gethostbyaddr($_SERVER['REMOTE_ADDR'])) ."',
+							last_hostname = '". database::input(reverse_dns($_SERVER['REMOTE_ADDR'])) ."',
 							last_user_agent = '". database::input($_SERVER['HTTP_USER_AGENT']) ."',
 							last_login = '". date('Y-m-d H:i:s') ."',
-							login_attempts = 0,
 							total_logins = total_logins + 1
 						where id = ". (int)$administrator['id'] ."
 						limit 1;"
 					);
+
 
 				} catch (Exception $e) {
 					header('Set-Cookie: remember_me=; Path='. WS_DIR_APP .'; Max-Age=-1; HttpOnly; SameSite=Lax', false);
@@ -134,9 +119,6 @@
 				$administrator[$field['Field']] = database::create_variable($field);
 			});
 
-			$administrator['apps'] = [];
-			$administrator['widgets'] = [];
-
 			session::$data['administrator'] = $administrator;
 		}
 
@@ -154,8 +136,7 @@
 				throw new Exception('No administrator found');
 			}
 
-			$administrator['apps'] = $administrator['apps'] ? json_decode($administrator['apps'], true) : [];
-			$administrator['widgets'] = $administrator['widgets'] ? json_decode($administrator['widgets'], true) : [];
+			$administrator['permissions'] = $administrator['permissions'] ? json_decode($administrator['permissions'], true) : [];
 			$administrator['known_ips'] = f::string_split($administrator['known_ips']);
 			$administrator['known_fingerprints'] = f::string_split($administrator['known_fingerprints']);
 
