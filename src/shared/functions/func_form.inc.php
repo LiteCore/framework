@@ -1066,17 +1066,18 @@
 				],
 
 				'o/o' => [
-						'1' => t('title_on', 'On'),
-						'0' => t('title_off', 'Off'),
-					],
+					'1' => t('title_on', 'On'),
+					'0' => t('title_off', 'Off'),
+				],
 
 				't/f' => [
-						'1' => t('title_true', 'True'),
-						'0' => t('title_false', 'False'),
-					],
+					'1' => t('title_true', 'True'),
+					'0' => t('title_false', 'False'),
+				],
+				default => null,
 			};
 
-			if (!$options) {
+			if ($options === null) {
 				trigger_error('Invalid toggle type ('. $options .')', E_USER_WARNING);
 					$options = [
 						'1' => t('title_true', 'True'),
@@ -1095,8 +1096,6 @@
 		$attributes = is_array($attributes) ? $attributes : form_attributes($attributes);
 
 		$content = '';
-
-		$is_numerical_index = (is_array($options) && array_is_list($options)) ? true : false;
 
 		foreach ($options as $key => $option) {
 
@@ -1121,7 +1120,6 @@
 
 		return f::draw_element('div', ['class' => 'form-toggle', ...$attributes], $content);
 	}
-
 
 	##################################
 	# Platform specific form helpers #
