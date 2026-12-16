@@ -138,11 +138,11 @@
 				$setting['display_value'] = '****************';
 				break;
 
-				case (preg_match('#^order_status\b#', $setting['function'])):
+			case (preg_match('#^order_status\b#', $setting['function'])):
 				$setting['display_value'] = $setting['value'] ? reference::order_status($setting['value'])->name : '';
 				break;
 
-				case (preg_match('#^page$#', $setting['function'])):
+			case (preg_match('#^page$#', $setting['function'])):
 				$setting['display_value'] = $setting['value'] ? reference::page($setting['value'])->title : '';
 				break;
 
@@ -151,77 +151,52 @@
 				$setting['display_value'] = isset($setting['value'][language::$selected['code']]) ? $setting['value'][language::$selected['code']] : '';
 				break;
 
-				case (preg_match('#^toggle\b#', $setting['function'])):
-				if (preg_match('/"([^"]*)"/', $setting['function'], $matches)) {
-					$type = $matches[1];
-				}
+			case (preg_match('#^toggle\b#', $setting['function'])):
+				$type = preg_match('/"([^"]*)"/', $setting['function'], $matches) ? $matches[1] : null;
 
 				if (in_array(($setting['value']), ['1', 'active', 'enabled', 'on', 'true', 'yes'])) {
-					if (isset($type)) {
-						$setting['value'] = functions::form_toggle(name:'settings', type:$type, title_only:true);
-					}
-					else {
-						$setting['value'] = language::translate('title_true', 'True');
-					}
-				}
-				elseif (in_array(($setting['value']), ['', '0', 'inactive', 'disabled', 'off', 'false', 'no'])) {
-					if (isset($type)) {
-						$setting['value'] = functions::form_toggle(name:'settings', type:$type, title_only:true);
-					}
-					else {
-						$setting['value'] = language::translate('title_false', 'False');
-					}
+					$setting['display_value'] = match($type) {
+						'a/i' => t('title_active', 'Active'),
+						'e/d' => t('title_enabled', 'Enabled'),
+						's/h' => t('title_enabled', 'Show'),
+						'y/n' => t('title_yes', 'Yes'),
+						'o/o' => t('title_on', 'On'),
+						't/f' => t('title_true', 'True'),
+						default => $setting['value']
+					};
+				} elseif (in_array(($setting['value']), ['', '0', 'inactive', 'disabled', 'off', 'false', 'no'])) {
+					$setting['display_value'] = match($type) {
+						'a/i' => t('title_inactive', 'Inactive'),
+						'e/d' => t('title_disabled', 'Disabled'),
+						's/h' => t('title_hide', 'Hide'),
+						'y/n' => t('title_no', 'No'),
+						'o/o' => t('title_off', 'Off'),
+						't/f' => t('title_false', 'False'),
+						default => $setting['value']
+					};
 				}
 				break;
 
 			default:
 
-				switch ($setting_datatype($setting['function'])) {
-
-					case 'array':
-					case 'json':
-						$setting['display_value'] = json_encode($setting['value'], true);
-						break;
-
-					default:
-						$setting['display_value'] = $setting['value'];
-						break;
-				}
+				$setting['display_value'] = match($setting_datatype($setting['function'])) {
+					'array', 'json' => json_encode($setting['value'], true),
+					default => $setting['value'],
+				};
 
 				break;
 		}
 
 		// Set HTTP POST Value
-		switch ($setting_datatype($setting['function'])) {
-
-			case 'boolean':
-				$_POST['settings'][$setting['key']] = !empty($setting['value']) ? '1' : '0';
-				break;
-
-			case 'csv':
-				$_POST['settings'][$setting['key']] = str_getcsv($setting['value']);
-				break;
-
-			case 'array':
-				$_POST['settings'][$setting['key']] = (array)$setting['value'];
-				break;
-
-			case 'json':
-				$_POST['settings'][$setting['key']] = $setting['value'] ? json_decode($setting['value'], true) : [];
-				break;
-
-			case 'number':
-				$_POST['settings'][$setting['key']] = (int)$setting['value'];
-				break;
-
-			case 'decimal':
-				$_POST['settings'][$setting['key']] = (float)$setting['value'];
-				break;
-
-			default:
-				$_POST['settings'][$setting['key']] = (string)$setting['value'];
-				break;
-		}
+		$_POST['settings'][$setting['key']] = match($setting_datatype($setting['function'])) {
+			'boolean' => !empty($setting['value']) ? '1' : '0',
+			'csv' => str_getcsv($setting['value']),
+			'array' => (array)$setting['value'],
+			'json' => $setting['value'] ? json_decode($setting['value'], true) : [],
+			'number' => (int)$setting['value'],
+			'decimal' => (float)$setting['value'],
+			default => (string)$setting['value'],
+		};
 
 		return $setting;
 

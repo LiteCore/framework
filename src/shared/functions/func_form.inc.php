@@ -1020,7 +1020,7 @@
 		return f::draw_element('textarea', ['class' => 'form-input', 'name' => $name, ...$attributes], f::escape_html($input));
 	}
 
-	function form_toggle(string $name, string|array|null $options='t/f', bool|array|string $input=true, array|string $attributes=[], string $title_only=''): string {
+	function form_toggle(string $name, array|string|null $options='t/f', bool|array|string $input=true, array|string $attributes=[]): string {
 
 		if ($input === true) {
 			$input = form_reinsert_value($name);
@@ -1032,53 +1032,45 @@
 
 		if (is_string($options)) {
 			$options = match($options) {
-
 				'a/i' => [
 					'1' => t('title_active', 'Active'),
 					'0' => t('title_inactive', 'Inactive'),
 				],
-
 				'e/d' => [
 					'1' => t('title_enabled', 'Enabled'),
 					'0' => t('title_disabled', 'Disabled'),
 				],
-
 				's/h' => [
-						'1' => t('title_enabled', 'Show'),
-						'0' => t('title_disabled', 'Hide'),
+					'1' => t('title_enabled', 'Show'),
+					'0' => t('title_disabled', 'Hide'),
 				],
-
 				'y/n' => [
 					'1' => t('title_yes', 'Yes'),
 					'0' => t('title_no', 'No'),
 				],
-
 				'o/o' => [
-						'1' => t('title_on', 'On'),
-						'0' => t('title_off', 'Off'),
-					],
-
+					'1' => t('title_on', 'On'),
+					'0' => t('title_off', 'Off'),
+				],
 				't/f' => [
-						'1' => t('title_true', 'True'),
-						'0' => t('title_false', 'False'),
-					],
-				default => null,
-			};
-
-			if ($options === null) {
-				trigger_error('Invalid toggle type ('. $options .')', E_USER_WARNING);
-				$options = [
 					'1' => t('title_true', 'True'),
 					'0' => t('title_false', 'False'),
-				];
-			}
-
-			if ($title_only === 'on') {
-				return $options[1];
+				],
+				default => (function() use ($options) {
+					trigger_error('Invalid toggle type ('. $options .')', E_USER_WARNING);
+					return [
+						'1' => t('title_true', 'True'),
+						'0' => t('title_false', 'False'),
+					];
+				})(),
+			};
 		}
-			elseif ($title_only === 'off') {
-				return $options[0];
-			}
+
+		if (!$options) {
+			$options = [
+				'1' => t('title_true', 'True'),
+				'0' => t('title_false', 'False'),
+			];
 		}
 
 		$attributes = is_array($attributes) ? $attributes : form_attributes($attributes);
