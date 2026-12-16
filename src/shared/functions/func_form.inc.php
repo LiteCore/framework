@@ -1027,7 +1027,7 @@
 		return f::draw_element('textarea', ['class' => 'form-input', 'name' => $name, ...$attributes], f::escape_html($input));
 	}
 
-	function form_toggle(string $name, string|array $options='t/f', bool|array|string $input=true, array|string $attributes=[]): string {
+	function form_toggle(string $name, string|array $options='t/f', bool|array|string $input=true, array|string $attributes=[], string $title_only=''): string {
 
 		if (str_contains($input, '/')) {
 			trigger_error('Passing type as 3rd parameter in form_toggle() is deprecated. Use instead form_toggle($name, $type, $input, $attributes)', E_USER_DEPRECATED);
@@ -1055,6 +1055,11 @@
 						'0' => t('title_disabled', 'Disabled'),
 				],
 
+				's/h' => [
+						'1' => t('title_enabled', 'Show'),
+						'0' => t('title_disabled', 'Hide'),
+				],
+
 				'y/n' => [
 						'1' => t('title_yes', 'Yes'),
 						'0' => t('title_no', 'No'),
@@ -1077,6 +1082,13 @@
 						'1' => t('title_true', 'True'),
 						'0' => t('title_false', 'False'),
 					];
+			}
+
+			if ($title_only === 'on') {
+				return $options[1];
+			}
+			elseif ($title_only === 'off') {
+				return $options[0];
 			}
 		}
 
@@ -1109,6 +1121,7 @@
 
 		return f::draw_element('div', ['class' => 'form-toggle', ...$attributes], $content);
 	}
+
 
 	##################################
 	# Platform specific form helpers #
