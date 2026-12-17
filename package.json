@@ -22,8 +22,28 @@
 		"node": ">=24",
 		"bun": ">=1.3"
 	},
+	"scripts": {
+		"archive": "git archive --format=zip --output latest.zip",
+		"build": "gulp build",
+		"build:fonticons": "gulp iconly && gulp scss-framework",
+		"build:watch": "gulp build:watch",
+		"dependencies": "npm list --depth=1",
+		"lint": "oxlint src",
+		"format": "oxfmt src",
+		"format:check": "oxfmt --check src",
+		"lint:css": "stylelint \"src/**/*.{php,html}\" --fix --allow-empty-input --custom-syntax postcss-html",
+		"lint:php": "gulp phplint",
+		"lint:scss": "stylelint \"src/**/*.scss\" --fix --allow-empty-input --custom-syntax postcss-scss",
+		"lint:style": "npm run lint:css && npm run lint:scss",
+		"test": "gulp test",
+		"test:e2e": "npx playwright test --reporter=list",
+		"test:e2e:frontend": "npx playwright test --project=frontend --reporter=list",
+		"test:e2e:backend": "npx playwright test --project=backend --reporter=list",
+		"uglify": "gulp replace",
+		"update": "bun update --latest"
+	},
 	"devDependencies": {
-		"@playwright/test": "^1.59.1",
+		"@playwright/test": "^1.66.0",
 		"@sequencemedia/gulp-clean-css": "^1.0.285",
 		"@sequencemedia/gulp-sourcemaps": "^1.0.301",
 		"gulp": "^5.0.1",
@@ -37,34 +57,18 @@
 		"gulp-sass": "^6.0.1",
 		"gulp-uglify": "^3.0.2",
 		"gulp-watch": "^5.0.1",
-		"oxfmt": "^0.63.0",
-		"oxlint": "^1.78.0",
+		"oxfmt": "^0.83.0",
+		"oxlint": "^1.98.0",
 		"phplint": "^2.0.5",
-		"postcss-html": "^1.8.1",
-		"sass": "^1.99.0",
-		"stylelint": "^17.8.0",
-		"stylelint-config-standard-scss": "^17.0.0",
-		"typescript": "5.6.3"
+		"postcss-html": "^2.0.1",
+		"postcss-scss": "^4.0.9",
+		"sass": "^2.0.0"
+		"stylelint": "^18.2.0",
+		"stylelint-config-standard-scss": "^18.0.0",
+		"typescript": "7.0.2"
 	},
-	"scripts": {
-		"iconly": "gulp iconly && gulp scss-framework",
-		"archive": "git archive --format=zip --output latest.zip",
-		"build": "gulp build",
-		"build:once": "gulp build",
-		"phplint": "gulp phplint",
-		"test": "gulp test",
-		"test:e2e": "npx playwright test --reporter=list",
-		"test:e2e:frontend": "npx playwright test --project=frontend --reporter=list",
-		"test:e2e:backend": "npx playwright test --project=backend --reporter=list",
-		"uglify": "gulp replace",
-		"watch": "gulp watch",
-		"upgrade": "ncu -u && npm install && npm dedupe",
-		"dependencies": "npm list --depth=1",
-		"lint": "oxlint src",
-		"format": "oxfmt src",
-		"format:check": "oxfmt --check src",
-		"lint:css": "stylelint \"src/**/*.{php,html}\" --fix --allow-empty-input --custom-syntax postcss-html",
-		"lint:scss": "stylelint \"src/**/*.scss\" --fix --allow-empty-input --custom-syntax postcss-scss",
-		"lint:style": "npm run lint:css && npm run lint:scss"
+	"patchedDependencies": {
+		"exit-code@1.0.2": "patches/exit-code@1.0.2.patch",
+		"async-done@2.0.0": "patches/async-done@2.0.0.patch"
 	}
 }

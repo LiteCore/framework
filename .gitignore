@@ -4,36 +4,42 @@
 
 !/src/**/index.html
 !/src/**/.htaccess
+!/src/vendor/composer.json
 
-/migrations/.migrated
+/.migrations/.migrated
 /src/.well-known/
 /src/assets/litecore/svgs/
 /src/cgi-bin/
 /src/storage/addons/
-/src/storage/addons/.cache/
 /src/storage/backups/
 /src/storage/cache/
 /src/storage/data/
-/src/storage/logs/
 /src/storage/images/
+/src/storage/logs/
+/src/storage/vmods/
 /src/vendor/
 
 /src/storage/config.inc.php
 /src/vendor/composer.lock
 /src/.htaccess
 /src/.user.ini
-/src/BingSiteAuth.xml
 /src/favicon.ico
 /src/google*.html
 /src/php.ini
 /src/robots.txt
+/bun.lock
 /package-lock.json
+
+google*.html
+BingSiteAuth.xml
 
 #####################
 # Development files #
 #####################
 
 node_modules/
+playwright/
+test-results/
 
 *.bak
 *.old

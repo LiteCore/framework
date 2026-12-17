@@ -31,42 +31,123 @@ Examples:
     - Remove deprecated panel component
     * Improve waitFor() timeout handling
 
-Issue references:
+		! Fix critical issue where beer was not coming out of the tap
+		* Replaced the smaller plate with a larger one
+		+ Added lettuce to the sallad
+		- Removed rotten tomatoes
 
-    * Fix #12 - Carousel not responding to touch events
+	Issue Tracker Fix Example:
 
-All commits should be production-ready. Do not commit test data or debug code.
+		* Fix #1234 - Car engine doesn't start
 
-## Pull Requests
+	The commit message must always reveal what's inside the commit, no surprises or unreferenced work.
 
-1. Fork the repository
-2. Create a feature branch from `master`
-3. Make your changes following the coding standards
-4. Test your changes
-5. Submit a pull request against `master`
+	DO NOT COMMIT test data or debug code. All commits should be ready for production.
 
-Keep PRs focused — one feature or fix per PR.
-Include a clear description of what changed and why.
 
-## What Belongs in LiteCore
+# How To Install and Run the Build Tools
 
-LiteCore is a **generic web framework**. Contributions should be useful
-for any web application, not specific to a particular project.
+This project uses Gulp 5 (ESM) for building assets. Requires Node.js 24+ or Bun.
 
-Good candidates:
+1. Install [Node.js](https://nodejs.org/) (or [Bun](https://bun.sh/)).
 
-- Bug fixes in existing components
-- Performance improvements
-- New generic UI components (CSS/JS)
-- Framework-level PHP improvements
-- Documentation improvements
+2. Open a Terminal window and run these commands:
 
-Not suitable for LiteCore (contribute to LiteCart instead):
+```bash
+# Step into working directory
+cd /path/to/project
 
-- E-commerce specific features
-- Shop-specific UI components
-- Payment/shipping integrations
+# Install project dependencies
+npm install   # or bun install
+```
+
+Done!
+
+You can now execute any of the following commands:
+
+		npm run build         (Compile SCSS to CSS, minify JS — includes watch)
+		npm run watch         (Watch for changes in JS and SCSS then recompile)
+		npm run phplint       (Check PHP scripts for syntax errors via Gulp)
+		npm test              (Run platform tests — requires a running database)
+		npm run hash          (Update checksums.md5 for all tracked files)
+		npm run uglify        (Minify JavaScript and update version numbers)
+
+
 
 ## Security Issues
 
 Do not open public issues for security vulnerabilities. See [SECURITY.md](SECURITY.md).
+
+
+# How To Make a Git Pull Request
+
+If you are new to Git, we recommend SourceTree or GitHub Desktop as a great graphical user interface for working with Git.
+
+1. Fork the official LiteCart repository by going to https://github.com/litecart/litecart and clicking **Fork**.
+
+2. Initiate a copy of the code from your forked repository. Use the `dev-major` branch as source.
+
+```bash
+# Clone the repo
+git clone https://github.com/you/litecart.git
+cd litecart
+git checkout dev-major
+```
+
+3. Add the official repository as second source, and let's call it `upstream`.
+
+```bash
+# Add official repo
+git remote add upstream https://github.com/litecart/litecart.git
+
+# Fetch remote details
+git fetch upstream
+```
+
+4. Create a new local branch for your new feature or modification, based on the state of the `dev-major` branch of the official repository (upstream).
+
+```bash
+git checkout -b mynewfeature upstream/dev-major
+```
+
+5. Commit your changes and push the new branch to your forked repository.
+
+```bash
+# Stage files for commit
+git add path/to/file.ext
+
+# Commit your new feature locally
+git commit -m "+ Commit message of new feature, used for changelog"
+
+# Push commit to your Github repository
+git push -u origin mynewfeature
+```
+
+6. Go to your forked repository in Github and click **Pull Requests** followed by the button **New Pull Request**.
+
+	* Base Repository: `litecart/litecart`, Compare: `dev-major`
+
+	* Head Repository: `you/litecart`, Compare: `mynewfeature`
+
+Caution! After creating the pull request, do not push any more commits to your feature branch, unless you have bugs that needs patching.
+
+Once the pull request is accepted you can safely delete your feature branch.
+
+
+# Enable Git Hook Automations
+
+This project contains some useful Git-hook automations that can be fired upon specific git events. I.e. checking your code for syntax errors before storing your commit, or updating file checksums after storing the commit.
+
+Execute this command to enable git-hooks:
+
+```bash
+# Configure Git to execute git-hook automations upon specific events
+git config core.hooksPath .git-hooks/
+```
+
+Alternatively, edit **~/.git/config** and set the following configuration:
+
+```ini
+[core]
+hooksPath = .git-hooks/
+```

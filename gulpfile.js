@@ -1,5 +1,4 @@
 import gulp from 'gulp';
-import { Transform } from 'stream';
 import cleancss from '@sequencemedia/gulp-clean-css';
 import concat from 'gulp-concat';
 import download from 'gulp-fetch';
@@ -11,11 +10,12 @@ import * as dartSass from 'sass';
 import gulpSass from 'gulp-sass';
 import sourcemaps from '@sequencemedia/gulp-sourcemaps';
 import uglify from 'gulp-uglify';
+import { Transform } from 'stream';
 
 import packageData from './package.json' with { type: 'json' };
 
 const sass = gulpSass(dartSass);
-const sassOptions = { charset: false, silenceDeprecations: ['legacy-js-api'] };
+const sassOptions = { charset: false };
 
 const banner = [
 	'/*!',
@@ -98,13 +98,22 @@ gulp.task('js-framework', function() {
 });
 
 gulp.task('scss-backend', function() {
-	gulp.src('src/backend/template/scss/vari*bles.scss')
+	const variables = gulp.src('src/backend/template/scss/vari*bles.scss')
 		.pipe(sass(sassOptions).on('error', sass.logError))
 		.pipe(header(banner, { pkg: packageData }))
 		.pipe(tabify())
 		.pipe(gulp.dest('src/backend/template/css/', { overwrite: true }));
 
-	return gulp.src(['src/backend/template/scss/*.scss', '!**/variables.scss'])
+	// Unminified app.css (no sourcemap)
+	const regular = gulp.src(['src/backend/template/scss/app/[m]ain.scss']) // Glob star to prevent error "File not found with singular glob"
+		.pipe(sass(sassOptions).on('error', sass.logError))
+		.pipe(header(banner, { pkg: packageData }))
+		.pipe(tabify())
+		.pipe(rename({ basename: 'app', extname: '.css' }))
+		.pipe(gulp.dest('src/backend/template/css/', { overwrite: true }));
+
+	// Minified app.min.css with sourcemap referencing app.scss
+	const minified = gulp.src(['src/backend/template/scss/app/[m]ain.scss']) // Glob star to prevent error "File not found with singular glob"
 		.pipe(sourcemaps.init())
 		.pipe(sass(sassOptions).on('error', sass.logError))
 		.pipe(header(banner, { pkg: packageData }))
@@ -112,7 +121,9 @@ gulp.task('scss-backend', function() {
 		.pipe(cleancss())
 		.pipe(rename({ extname: '.min.css' }))
 		.pipe(sourcemaps.write('.', { includeContent: false }))
-		.pipe(gulp.dest('src/backend/template/css', { overwrite: true }));
+		.pipe(gulp.dest('src/backend/template/css/', { overwrite: true }));
+
+	return Promise.all([variables, regular, minified])
 });
 
 // Build and uglify JS files
@@ -143,13 +154,13 @@ gulp.task('js-trumbowyg', function() {
 
 gulp.task('scss-frontend', function() {
 
-	gulp.src('src/frontend/template/scss/variables*.scss', { allowEmpty: true })
+	const variables = gulp.src('src/frontend/template/scss/variables*.scss', { allowEmpty: true })
 		.pipe(sass(sassOptions).on('error', sass.logError))
 		.pipe(header(banner, { pkg: packageData }))
 		.pipe(tabify()) // Use tab indentation
 		.pipe(gulp.dest('src/frontend/template/css/', { overwrite: true }));
 
-	return gulp.src(['src/frontend/template/scss/*.scss', '!**/variables.scss'], { allowEmpty: true })
+	const appStyles = gulp.src(['src/frontend/template/scss/*.scss', '!**/variables.scss'], { allowEmpty: true })
 		.pipe(sourcemaps.init())
 		.pipe(sass(sassOptions).on('error', sass.logError))
 		.pipe(tabify()) // Use tab indentation
@@ -159,6 +170,8 @@ gulp.task('scss-frontend', function() {
 		.pipe(rename({ extname: '.min.css' }))
 		.pipe(sourcemaps.write('.', { includeContent: false }))
 		.pipe(gulp.dest('src/frontend/template/css/', { overwrite: true }));
+
+	return Promise.all([variables, appStyles]);
 });
 
 gulp.task('js-frontend', function() {
@@ -177,8 +190,7 @@ gulp.task('js-frontend', function() {
 gulp.task('scss-trumbowyg', function() {
 	return gulp
 		.src('src/assets/trumbowyg/ui/*.scss')
-		.pipe(sass(sassOptions))
-		.on('error', sass.logError)
+		.pipe(sass(sassOptions).on('error', sass.logError))
 		.pipe(tabify()) // Use tab indentation
 		.pipe(cleancss())
 		.pipe(rename({ extname: '.min.css' }))
@@ -195,7 +207,6 @@ gulp.task('phplint', function() {
 });
 
 gulp.task('iconly', function() {
-
 	download({ url: 'https://dev.iconly.io/public/OoTc8FJRmnEY/iconly.woff2', filename: 'fonticons.woff2' })
 		.pipe(gulp.dest('src/assets/litecore/fonts/'));
 
@@ -208,7 +219,7 @@ gulp.task('iconly', function() {
 			'	font-style: normal;',
 			'	font-weight: 400;',
 			`	src: url("../fonts/fonticons.woff2?${Math.floor(Date.now() / 1000)}") format("woff2");`,
-		 		'}',
+			'}',
 			'',
 			'[class^="icon-"], [class*=" icon-"] {',
 			'	display: inline-block;',
@@ -226,6 +237,9 @@ gulp.task('iconly', function() {
 			'	-webkit-font-smoothing: antialiased;',
 			'}',
 			'',
+			'.icon-lg {',
+			'	font-size: 1.2em;',
+			'}',
 		].join('\n')))
 		.pipe(replace(/(\.icon-[^:]+:before)\s*\{\s*([^}]+?)\s*\}\s*/g, '$1 { $2 }\n'))
 		.pipe(tabify()) // Use tab indentation
@@ -244,7 +258,8 @@ gulp.task('watch', function() {
 	gulp.watch('src/frontend/template/js/app/*.js', gulp.series('js-frontend'))
 });
 
-const buildSeries = [
+// Task aliases
+const buildTasks = [
 	'js-framework',
 	'js-backend',
 	'js-frontend',
@@ -255,13 +270,8 @@ const buildSeries = [
 	'scss-trumbowyg',
 ];
 
-if (process.argv.includes('--watch')) {
-	buildSeries.push('watch');
-}
+gulp.task('build', gulp.series(...buildTasks));
+gulp.task('build:watch', gulp.series(...buildTasks, 'watch'));
+gulp.task('update:icons', gulp.series('iconly', 'scss-framework'));
 
-gulp.task('build', gulp.series(buildSeries));
-
-gulp.task('default', gulp.series(
-	'build',
-	'watch'
-));
+gulp.task('default', gulp.series('build:watch'));
